@@ -1,22 +1,195 @@
 {
-  "generatedAt": "2026-11-28T14:11:23.366Z",
+  "generatedAt": "2026-11-29T14:14:42.110Z",
   "windowDays": 14,
   "sources": {
     "gitlab": {
       "ok": true,
       "count": 150,
-      "totalOpen": 2011,
+      "totalOpen": 2014,
       "error": null,
       "url": "https://gitlab.freedesktop.org/drm/amd/-/issues"
     },
     "lore": {
       "ok": true,
-      "count": 106,
+      "count": 107,
       "error": null,
       "url": "https://lore.kernel.org/amd-gfx/"
     }
   },
   "issues": [
+    {
+      "iid": 5884,
+      "title": "Navi31 (RX 7900 XTX): gfx ring timeout with \"Illegal opcode in command stream\", MES fails to respond to RESET and to REMOVE_QUEUE for KFD queues, escalates to MODE1 reset (VRAM lost) while a ROCm workload is active",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5884",
+      "createdAt": "2026-09-23T18:05:55.746Z",
+      "updatedAt": "2026-11-29T13:47:25.006Z",
+      "labels": [
+        "7000 dGPU series"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 9,
+      "author": "Stéphane Mallet",
+      "description": "A native OpenGL game (Project Zomboid) triggered a gfx_0.0.0 ring timeout with \"Illegal opcode in command stream\". The per-queue reset through MES failed (\"MES failed to respond to msg=RESET\"), the pipe reset is not supported by the CP firmware, so the driver escalated to a MODE1 reset. VRAM was lost and the whole desktop session (GNOME on Wayland) was restarted, killing every running application.\n\nWhat may be new compared to existing reports: a ROCm compute workload (Ollama, llama.cpp backend, in a Docker container with /dev/kfd) was running a prompt on the same GPU at the same moment. During the reset, the driver also failed to evict and remove the KFD queues (\"Failed to evict queue 4\", \"remove_all_kfd_queues_mes: Failed to remove queue 3\", \"MES failed to respond to msg=REMOVE_QUEUE\"). The ROCm runtime reported \"HW Exception by GPU node-1 ... reason: GPU Hang\" two seconds after the gfx timeout.\n\n## Hardware and software\n\n- GPU: AMD Radeon RX 7900 XTX (Navi 31, PCI ID 1002:744C, subsystem 0x5304, VBIOS 113-D70201-810009), primary display GPU\n- Second GPU: integrated Radeon Graphics (Granite Ridge), not used for display\n- CPU: AMD Ryzen 7 9700X\n- Distribution: Debian 13 (trixie) with backports\n- Kernel: 7.1.8 (Debian package 7.1.8-1\\~bpo13+1)\n- Firmware: firmware-amd-graphics 20260622-1\\~bpo13+1\n- Mesa: 25.0.7-2+deb13u1 (radeonsi for the game)\n- amdgpu.user_queue: -1 (default), no amdgpu parameter on the kernel command line\n- Desktop: GNOME Shell (mutter 48.7), Wayland sessio",
+      "descriptionTruncated": true,
+      "patchMatches": [
+        {
+          "subject": "[PATCH] drm/amdgpu: Fix VRAM clearing after GPU reset",
+          "url": "https://lore.kernel.org/amd-gfx/20261126144240.598627-1-Arunpravin.PaneerSelvam@amd.com/",
+          "date": "2026-11-26T14:43:49Z",
+          "shared": [
+            "reset",
+            "vram"
+          ]
+        },
+        {
+          "subject": "[PATCH v5 02/15] drm/amdgpu/ring: During multi-queue reset, only call begin helper if needed",
+          "url": "https://lore.kernel.org/amd-gfx/20261126093417.192538-2-Jesse.Zhang@amd.com/",
+          "date": "2026-11-26T09:36:48Z",
+          "shared": [
+            "ring",
+            "reset"
+          ]
+        },
+        {
+          "subject": "[PATCH v5 13/15] drm/amdgpu/userq: reset the gfx engine when a gfx user queue reset fails",
+          "url": "https://lore.kernel.org/amd-gfx/20261126093417.192538-13-Jesse.Zhang@amd.com/",
+          "date": "2026-11-26T09:35:11Z",
+          "shared": [
+            "fails",
+            "reset"
+          ]
+        }
+      ]
+    },
+    {
+      "iid": 5388,
+      "title": "amdgpu regression on RX 5700 (Navi10): 6.17.9 works, 6.18.x causes GPU hangs",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5388",
+      "createdAt": "2026-06-14T18:12:53.644Z",
+      "updatedAt": "2026-11-29T13:11:10.167Z",
+      "labels": [
+        "5000 dGPU Series",
+        "bisected"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 36,
+      "author": "James Doucet",
+      "description": "Initially posted on the Linux kernel Bugzilla, but was told to post here. Was also told to do a kernel bisect but I'd be looking at several days of rebuilding kernels alone on my system that just isn't worth it; if that's necessary for a solution I'll consider the issue unresolved and close the work item.\n\n**System:** \n\n1. GPU: RX 5700 (Navi10) \n2. CPU: I7-4770k\n3. RAM: Initially 16GB, now 8 for the time being (See below description)\n4. Distro: Arch Linux\n\nHello,\n\nI've been getting ring gfx timeouts, ring comp timeouts, GPU resets, and the like \n\n* `amdgpu: ring gfx timeout`\n* `amdgpu: GPU reset begin`\n* `amdgpu: VM fault`\n\n(see my attached coredump for more) on any kernel after 6.17.9 during certain gaming workloads, specifically Elden Ring Nightreign. In order to rule out userspace graphics regressions, I did test several Mesa and Proton versions.\n\nThe issue manifests anywhere between immediately upon startup of Nightreign, to about an hour in-game.\n\nI tested kernels:\n\n1. 7.0.1-zen (bad)\n2. 6.18.34-lts (bad)\n3. 6.18.1-arch (bad)\n4. **6.17.9-arch (good)**\n5. **6.12.75-lts (good)**\n\nRollbacks to 6.12.75-lts and 6.17.9 did not reproduce any of my issues, hence my suspicion that this is a regression of some sort between 6.17.9 and 6.18.1.\n\nDuring my testing, I did find a faulty RAM DIMM and removed it from my system, as well as reinstalling all of my packages and running a fsck to ensure no corruption was the cause, but I did not alleviate the issues.\n\nMy GPU Coredump is attach",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 3067,
+      "title": "7900xtx amdgpu: [gfxhub] page fault - GCVM_L2_PROTECTION_FAULT_STATUS - complete system freezes",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/3067",
+      "createdAt": "2023-12-20T23:56:10.879Z",
+      "updatedAt": "2026-11-29T09:38:14.270Z",
+      "labels": [
+        "7000 dGPU series"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 236,
+      "author": "agentlaidlaw",
+      "description": "## Brief summary of the problem:\nI've been having this issue for months now. For me, they started to happen mid September, and now across three different amd 7000 series gpu's. two 7900xt's and now a 7900xtx. From July to early September I had no issues with my original 7900xt. After getting this issue, unsure if it was hardware or not, I replaced it with another, new, 7900xt. Same issue. Frustrated, I decided to buy a 7900xtx two weeks ago, and unfortunately, same issue. AMDGPU crashes that lead to complete, system freezes. During this entire process, not only have I gone through three different GPU's, but I also pretty much rebuilt this computer. I changed the CPU, motherboard, ram, power supply, and even sound cards. I reinstalled arch too many times to count. I always switched from using Gnome on Wayland to KDE on X11. I really do not believe this is a hardware issue. Considering, from my testing on Windows 11, things have worked great.\n\n## Hardware description:\n - CPU: 13th Gen Intel(R) Core(TM) i9-13900K\n - GPU: 03:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Navi 31 [Radeon RX 7900 XT/7900 XTX] [1002:744c] (rev c8)\n - System Memory: 64GB DDR5 6000MHZ\n - Display(s): Samsung Electric Company LS32CG51x\n - Type of Display Connection: DP\n\n## System information:\n - Distro name and Version: Arch Linux\n - Kernel version: Linux linux64 6.6.7-arch1-1\n - AMD official driver version: N/A\n\n## How to reproduce the issue:\n\nSimply playing a game. No pa",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 4871,
+      "title": "6.18.4 GPU hang - divide error / spl_fixpt_from_fraction",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/4871",
+      "createdAt": "2026-01-12T14:41:06.473Z",
+      "updatedAt": "2026-11-28T23:13:27.182Z",
+      "labels": [
+        "9000 dGPU series",
+        "DC"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 11,
+      "author": "pp",
+      "description": "Linux version 6.18.4-2-cachyos\nAMD Radeon RX 9070 XT (RADV GFX1201)\n\nI got the following kernel Oops while working on the desktop (recording my desktop with obs, playing a video, browser open).\nThe desktop would not update, but sound was still working for a while. Eventually I manually reset my computer.\n\n```\nkernel: Oops: divide error: 0000 [#1] SMP NOPTI\nkernel: CPU: 26 UID: 0 PID: 90462 Comm: kworker/u130:10 Tainted: G           OE       6.18.4-2-cachyos #1 PREEMPT(full)  b0274bd1b2c7bedbf3a9a6159178cc392f0fdb5c\nkernel: Tainted: [O]=OOT_MODULE, [E]=UNSIGNED_MODULE\nkernel: Hardware name: Micro-Star International Co., Ltd. MS-7E51/MAG X870 TOMAHAWK WIFI (MS-7E51), BIOS 1.A69 09/19/2025\nkernel: Workqueue: events_unbound commit_work\nkernel: RIP: 0010:spl_fixpt_from_fraction+0x3e6/0x400 [amdgpu]\nkernel: Code: 40 01 48 39 ca 4c 0f 43 c0 4d 39 c1 77 2e 48 39 ca 49 83 d9 ff 4c 89 c8 48 f7 d8 48 31 fe 49 0f 49 c1 c3 cc cc cc cc cc 31 d2 <f7> f1 48 85 c0 0f 89 4a fc ff ff 0f 0b e9 43 fc ff ff 0f 0b eb ce\nkernel: RSP: 0018:ffffd17761757078 EFLAGS: 00010246\nkernel: RAX: 0000000000000000 RBX: 0000000000000000 RCX: 0000000000000000\nkernel: RDX: 0000000000000000 RSI: 0000000000000000 RDI: 0000000000000000\nkernel: RBP: ffff8a9cd7780000 R08: 7fffffffffffffff R09: 00000a0000000000\nkernel: R10: 0000000000000000 R11: ffffffffc10a54a0 R12: ffff8a9cd08827dc\nkernel: R13: 7fffffff7fffffff R14: ffff8a9cd0882768 R15: 00000a0000000000\nkernel: FS:  0000000000000000(0000) GS:ffff8a9e91d7e000(0000) knl",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6215,
+      "title": "DCN 4.0.1 (Navi 48): out-of-bounds write in dc_dmub_srv_rb_based_fams2_update_config during atomic commit, display frozen until reboot",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6215",
+      "createdAt": "2026-11-28T23:06:50.317Z",
+      "updatedAt": "2026-11-28T23:06:50.317Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 0,
+      "author": "Luna Nova",
+      "description": "Disclaimer: The title and the rest of this post starting at the \"Brief summary...\" header were written by Fable 5.2, and the attachments have been redacted of personal information such as hostname and Nix store paths by the same model. As a non-technical user, I have gone over what I can to verify its output is as correct as possible, but that functionally only covers system hardware and software configuration and the timeline.\n\n## Brief summary of the problem:\n\nOn a Radeon AI PRO R9700 (Navi 48, DCN 4.0.1) the atomic commit worker has twice oopsed with a wild stack write in `dc_dmub_srv_rb_based_fams2_update_config`. The `commit_work` kworker dies mid-commit, every later pageflip times out, and the display stays frozen on the last frame until reboot. Audio, network and SSH keep working.\n\n| Date | Kernel | Outputs | Uptime |\n|------|--------|---------|--------|\n| 2026-10-21 | 6.18.49 | 1 (3840x2160@60) | 17 days |\n| 2026-11-20 | 6.18.60 | not recorded | 5 days |\n\nI have no reproducer. I found no existing report of this oops: searching this project for `fams2_update_config` and for the full name `dc_dmub_srv_rb_based_fams2_update_config` returns no issues and no comments. The other FAMS2 issues I found (#4753, #4992) describe different failures.\n\n### The oops\n\nOct 21 (6.18.49) and Nov 20 (6.18.60). Same RIP offset and same code bytes both times.\n\n```\nBUG: unable to handle page fault for address: ffffd117e2793928\n#PF: supervisor write access in kernel mode\n#PF: error_code(0x000",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 5975,
+      "title": "amdgpu/drm_sched (gfx): steady ~1:1 leak of sync_file (struct file) + drm_sched_fence; fences signal fine but objects are never released",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5975",
+      "createdAt": "2026-10-12T23:30:31.148Z",
+      "updatedAt": "2026-11-28T22:26:39.311Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 6,
+      "author": "neurovatnik",
+      "description": "### Environment\n\n- Fedora 44, KDE Plasma Wayland (kwin 6.7.5, plasmashell 6.7.5), mesa 26.2.4\n- Kernels tested (all affected): 7.2.8-200, 7.2.9-200, 7.2.9-201 (stock and +debug)\n- GPU: AMD Lucienne \\[1002:164c\\] (rev c3, Renoir family APU), Lenovo laptop\n  - amdgpu, DMUB firmware 0x0101002B, VCN fw ENC 1.24 / DEC 8 rev 13\n\n### Symptom\n\nSUnreclaim grows \\~440 MB/h under normal desktop use; the desktop resource monitor shows \\~65% RAM used while the sum of all processes' RSS is only \\~1.9 GiB. System becomes unusable after \\~24h and needs a reboot.\n\n### Evidence\n\n1) 180-second idle measurement (7.2.9-200, shortly after boot):\n\n   ```\n   file-nr          65 091 -> 68 770   +3 679   (~1 230/min)\n   filp (slab)      65 583 -> 69 300   +3 717   (~1 239/min)\n   drm_sched_fence  54 432 -> 58 149   +3 717   (~1 239/min)\n   ```\n\n   filp and drm_sched_fence grow by EXACTLY the same amount: every leaked struct file arrives paired with a drm_sched_fence — i.e. a sync_file leak. Meanwhile the sum of fds across ALL processes (incl. root) was 1 431 while the kernel held 64 127 file objects: no userspace owner exists.\n2) dma_fence_init trace, 10 s: 1 664 events, all `driver=drm_sched timeline=gfx`, creators are ordinary GPU clients (kwin_wayland and its cs0 threads, kworker/u32, wezterm-gui, plasmashell). \\~10 000 fences/min created, \\~12% never released.\n3) The leak rate scales with GPU activity: +38 objects/min with an idle desktop, \\~675–1 230 objects/min under normal desktop load (which e",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6214,
+      "title": "Rembrandt (Radeon 680M): \"Failed initializing VRAM heap\" / gmc_v10_0 sw_init failed -22 on 6.18.12 and 7.2.15, works on 6.17.10",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6214",
+      "createdAt": "2026-11-28T19:50:30.206Z",
+      "updatedAt": "2026-11-28T19:50:30.206Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 0,
+      "author": "Ник ник",
+      "description": "### Summary\n\namdgpu fails to probe on Rembrandt (Radeon 680M) with `Failed initializing VRAM heap` / `sw_init of IP block <gmc_v10_0> failed -22` on 6.18.12 and 7.2.15. The same machine, firmware and BIOS work fine on 6.17.10. The display goes black after the VGA console is handed over; the rest of the system keeps booting.\n\n### Hardware\n\n- Laptop: HONOR GOH-X (baseboard GOH-X-PCB), BIOS 1.03 (2025-06-19)\n- CPU: AMD Ryzen 5 6600H with Radeon Graphics\n- GPU: Rembrandt \\[Radeon 680M\\] \\[1002:1681\\] rev 03, subsystem 1ee7:2087\n- VBIOS: 113-REMBRANDT-X37\n- Memory: LPDDR5 128-bit, UMA VRAM 512M (BAR=512M), GART 1024M\n\n### Software\n\n- Kali Linux (rolling), kernels from Kali packaging (not vanilla)\n- firmware-amd-graphics 20260916-1\n- Kernel command line (7.2.15): `root=UUID=... ro ignore_loglevel loglevel=7 splash` (no other options)\n\n### Kernels tested\n\n| Kernel | Result |\n|--------|--------|\n| 6.17.10+kali-amd64 | OK |\n| 6.18.12+kali-amd64 | fails (every boot) |\n| 7.2.15+kali-amd64 | fails (every boot) |\n\nRegression range: between 6.17 and 6.18 (distro kernels). I can test other builds or help bisect if given pointers.\n\n### Failing log (6.18.12 and 7.2.15)\n\n```\namdgpu 0000:03:00.0: [drm] RAM width 128bits LPDDR5\namdgpu 0000:03:00.0: Failed initializing VRAM heap.\namdgpu 0000:03:00.0: sw_init of IP block <gmc_v10_0> failed -22\namdgpu 0000:03:00.0: amdgpu_device_ip_init failed\namdgpu 0000:03:00.0: Fatal error during GPU init\namdgpu 0000:03:00.0: finishing device.\namdgpu 0000:03:00.",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6207,
+      "title": "[7.3 regression] AMD AUX brightness capped at ~34% on OLED (DCN 3.5, ROG Xbox Ally X20 / Legion Go 2)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6207",
+      "createdAt": "2026-11-27T14:12:46.598Z",
+      "updatedAt": "2026-11-28T17:05:16.752Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 2,
+      "author": "tobin1920",
+      "description": "## Brief summary\n\nSince 7.3, the internal OLED panel can't reach full brightness. Writes to `/sys/class/backlight/amdgpu_bl1/brightness` are accepted up to `max_brightness` (800000), but `actual_brightness` clamps at 269337 (about 34%) once the slider passes roughly 35%. Below that point brightness tracks normally. On 7.2 the full range works (776262 at 100%). The panel is visibly much dimmer than on 7.2 or Windows. It reproduces in KDE desktop mode as well as gamescope.\n\nThis is related to #6111, but the panel here really is OLED, so CACP is enabled correctly. The CACP/AUX brightness path itself appears to limit the output.\n\n## Hardware\n\n- Device: ASUS ROG Xbox Ally X20\n- Display IP: DCN 3.5.0, DMUB firmware 0x09005700\n- Panel: Samsung OLED (EDID mfr SDC, model 17665). The EDID reports Display Device Technology: Organic LED, 600 nits SDR / 1400 nits peak, 800 nits max frame-average\n- DPCD 0x317 = 0x17 (OLED bit set, SDR/HDR AUX backlight control)\n- DPCD 0x703 = 0x54 (panel luminance control capable)\n- Backlight: AMD AUX, `amdgpu_bl1`, `max_brightness` 800000\n- The Lenovo Legion Go 2 (OLED) shows the same behavior, with a different cutoff point\n\n## System\n\n- Distro: Bazzite (Fedora Atomic), image `bazzite-deck`\n- Broken: kernel 7.3.5-ogc3.1\n- Working: kernels 7.2.9-ogc3.1 and 7.2.15-ogc1.1\n\n## Observations\n\nSlider values, `actual_brightness`:\n\n```\nslider   7.2.9    7.3.5\n0%       1000     999\n25%      194816   194813\n50%      388643   269337\n75%      582447   269337\n100%     ",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6213,
+      "title": "Intermittent 1-3 s black screen on one monitor, RX 9070 XT (DCN 4.0.1), no kernel log, no hotplug event",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6213",
+      "createdAt": "2026-11-28T16:07:26.668Z",
+      "updatedAt": "2026-11-28T16:07:26.668Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 0,
+      "author": "kevin",
+      "description": "## Summary\n\nOn a Radeon RX 9070 XT with three monitors, one monitor goes black for roughly 1-3 s and then recovers, at irregular intervals (about every 1-7 min). It happens on both HDMI and DisplayPort, with several cables, on several kernels and on two desktop environments. The same hardware does not show it on Windows. The kernel never logs anything at the moment of the blackout: no uevent, no connector status change, no DC/DRM warning, no mutter MonitorsChanged.\n\n## Hardware / software\n\n* GPU: AMD Radeon RX 9070 XT (Navi 48, 1002:7550, rev c0), ASRock Steel Legend Dark, subsystem 1849:5414, VBIOS 113-APM7604SL-104\n* Driver: amdgpu, Display Core v3.2.392 on DCN 4.0.1; DMUB firmware 0x0A005000\n* Distro: Fedora 45, GNOME 51.1 / mutter 51.1 on Wayland (previously KDE Plasma, same behaviour)\n* Kernels reproduced on: 7.3.3, 7.3.4, 7.3.6 (7.2.11 not tested; it was removed from the machine by an update)\n* Mesa 26.2.7, linux-firmware 20261019\n* Board: Gigabyte B550M AORUS ELITE, kernel cmdline `acpi_enforce_resources=lax` only\n* Monitors (all 1920x1080@180 except the LG):\n  * Acer KG241Y P3 (\"P3\")\n  * Acer KG240Y M5 (\"M5\")\n  * LG UltraGear 3840x2160@180\n\n## Observed pattern\n\n| Monitor | Connection | Flickers? |\n|---------|------------|-----------|\n| P3 | HDMI | yes |\n| P3 | DP-1, DP-2 (new DP cable) | yes |\n| M5 | HDMI | yes |\n| M5 | DP (original cable) | never |\n| LG 4K | DP | Not tested |\n\n* Both 1080p monitors (P3 and M5) black out on HDMI and on DisplayPort, with different cabl",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
     {
       "iid": 6180,
       "title": "display does not reconnect after disconnect",
@@ -236,21 +409,6 @@
       "patchMatches": []
     },
     {
-      "iid": 6207,
-      "title": "[7.3 regression] AMD AUX brightness capped at ~34% on OLED (DCN 3.5, ROG Xbox Ally X20 / Legion Go 2)",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6207",
-      "createdAt": "2026-11-27T14:12:46.598Z",
-      "updatedAt": "2026-11-27T16:10:56.320Z",
-      "labels": [],
-      "assigned": false,
-      "assignees": [],
-      "comments": 0,
-      "author": "tobin1920",
-      "description": "## Brief summary\n\nSince 7.3, the internal OLED panel can't reach full brightness. Writes to `/sys/class/backlight/amdgpu_bl1/brightness` are accepted up to `max_brightness` (800000), but `actual_brightness` clamps at 269337 (about 34%) once the slider passes roughly 35%. Below that point brightness tracks normally. On 7.2 the full range works (776262 at 100%). The panel is visibly much dimmer than on 7.2 or Windows. It reproduces in KDE desktop mode as well as gamescope.\n\nThis is related to #6111, but the panel here really is OLED, so CACP is enabled correctly. The CACP/AUX brightness path itself appears to limit the output.\n\n## Hardware\n\n- Device: ASUS ROG Xbox Ally X20\n- Display IP: DCN 3.5.0, DMUB firmware 0x09005700\n- Panel: Samsung OLED (EDID mfr SDC, model 17665). The EDID reports Display Device Technology: Organic LED, 600 nits SDR / 1400 nits peak, 800 nits max frame-average\n- DPCD 0x317 = 0x17 (OLED bit set, SDR/HDR AUX backlight control)\n- DPCD 0x703 = 0x54 (panel luminance control capable)\n- Backlight: AMD AUX, `amdgpu_bl1`, `max_brightness` 800000\n- The Lenovo Legion Go 2 (OLED) shows the same behavior, with a different cutoff point\n\n## System\n\n- Distro: Bazzite (Fedora Atomic), image `bazzite-deck`\n- Broken: kernel 7.3.5-ogc3.1\n- Working: kernels 7.2.9-ogc3.1 and 7.2.15-ogc1.1\n\n## Observations\n\nSlider values, `actual_brightness`:\n\n```\nslider   7.2.9    7.3.5\n0%       1000     999\n25%      194816   194813\n50%      388643   269337\n75%      582447   269337\n100%     ",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
       "iid": 5949,
       "title": "amdgpu/snd_hda_intel: persistent FIFO underruns (stream 0 dma error: 0x28) on Navi 48 HDMI audio, correlating with display redraw activity",
       "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5949",
@@ -374,24 +532,6 @@
       "patchMatches": []
     },
     {
-      "iid": 4871,
-      "title": "6.18.4 GPU hang - divide error / spl_fixpt_from_fraction",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/4871",
-      "createdAt": "2026-01-12T14:41:06.473Z",
-      "updatedAt": "2026-11-26T20:57:10.347Z",
-      "labels": [
-        "9000 dGPU series",
-        "DC"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 10,
-      "author": "pp",
-      "description": "Linux version 6.18.4-2-cachyos\nAMD Radeon RX 9070 XT (RADV GFX1201)\n\nI got the following kernel Oops while working on the desktop (recording my desktop with obs, playing a video, browser open).\nThe desktop would not update, but sound was still working for a while. Eventually I manually reset my computer.\n\n```\nkernel: Oops: divide error: 0000 [#1] SMP NOPTI\nkernel: CPU: 26 UID: 0 PID: 90462 Comm: kworker/u130:10 Tainted: G           OE       6.18.4-2-cachyos #1 PREEMPT(full)  b0274bd1b2c7bedbf3a9a6159178cc392f0fdb5c\nkernel: Tainted: [O]=OOT_MODULE, [E]=UNSIGNED_MODULE\nkernel: Hardware name: Micro-Star International Co., Ltd. MS-7E51/MAG X870 TOMAHAWK WIFI (MS-7E51), BIOS 1.A69 09/19/2025\nkernel: Workqueue: events_unbound commit_work\nkernel: RIP: 0010:spl_fixpt_from_fraction+0x3e6/0x400 [amdgpu]\nkernel: Code: 40 01 48 39 ca 4c 0f 43 c0 4d 39 c1 77 2e 48 39 ca 49 83 d9 ff 4c 89 c8 48 f7 d8 48 31 fe 49 0f 49 c1 c3 cc cc cc cc cc 31 d2 <f7> f1 48 85 c0 0f 89 4a fc ff ff 0f 0b e9 43 fc ff ff 0f 0b eb ce\nkernel: RSP: 0018:ffffd17761757078 EFLAGS: 00010246\nkernel: RAX: 0000000000000000 RBX: 0000000000000000 RCX: 0000000000000000\nkernel: RDX: 0000000000000000 RSI: 0000000000000000 RDI: 0000000000000000\nkernel: RBP: ffff8a9cd7780000 R08: 7fffffffffffffff R09: 00000a0000000000\nkernel: R10: 0000000000000000 R11: ffffffffc10a54a0 R12: ffff8a9cd08827dc\nkernel: R13: 7fffffff7fffffff R14: ffff8a9cd0882768 R15: 00000a0000000000\nkernel: FS:  0000000000000000(0000) GS:ffff8a9e91d7e000(0000) knl",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
       "iid": 5999,
       "title": "Monitor freezes on unlock after leaving PC locked for a while, RX 9060 XT",
       "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5999",
@@ -495,23 +635,6 @@
       "comments": 6,
       "author": "Julien YT",
       "description": "**# amdgpu: 1920x1080@360 DisplayID Type-1 mode no longer enumerated on eDP panel (regression 6.18 → 7.1)**\n\n## **Summary**\n\nOn an ASUS ROG Strix SCAR 17 G733QSA laptop (**Cezanne/Renoir iGPU** driving the internal 360 Hz eDP panel), the panel's native \\`1920x1080@360\\` mode is no longer enumerated on kernel 7.1.x. Only \\`1920x1080@60\\` (from the EDID base block DTD)\n\nis available. The same panel on kernel \\*\\*6.18.x correctly exposes \\`1920x1080@360\\`\\*\\*.\n\nThe 360 Hz timing is advertised in a \\*\\*DisplayID extension block, Video Timing Modes Type 1\\*\\* DTD (pixel clock 800.01 MHz — too high to be representable as an EDID 1.4 base-block DTD, hence the DisplayID block). On 7.1.x, drm.debug logs suggest the DisplayID data is now consumed as an _\\*adaptive sync refresh range\\*_ (60–360 Hz) but the detailed timing itself is no longer added as a probed mode.\n\n## **System**\n\n\\- Laptop: ASUS ROG Strix G733QSA (Ryzen 9 5900HX, Cezanne, iGPU drives eDP; no MUX)\n\n\\- Panel: AUO, 1920x1080 360 Hz eDP, DisplayID ext v0x13\n\n\\- Distro: CachyOS (Arch-based)\n\n\\- Good kernel: 6.18.42 (linux-cachyos-lts) → \\`1920x1080@360\\` present\n\n\\- Bad kernels: 7.1.6 and 7.1.8 (linux-cachyos) → mode absent\n\n\\- Display server: KDE Plasma 6 / Wayland (also reproducible from sysfs \\`modes\\` file, so not userspace)\n\n## \\\\\n\n**Panel timing (from edid-decode, attached)**\n\n\\`\\`\\`\n\nBlock 1, DisplayID Extension Block:\n\nVideo Timing Modes Type 1 - Detailed Timings Data Block:\n\n```\nDTD:  1920x1080  360.040504 Hz  16:9",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 3067,
-      "title": "7900xtx amdgpu: [gfxhub] page fault - GCVM_L2_PROTECTION_FAULT_STATUS - complete system freezes",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/3067",
-      "createdAt": "2023-12-20T23:56:10.879Z",
-      "updatedAt": "2026-11-26T15:02:38.022Z",
-      "labels": [
-        "7000 dGPU series"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 235,
-      "author": "agentlaidlaw",
-      "description": "## Brief summary of the problem:\nI've been having this issue for months now. For me, they started to happen mid September, and now across three different amd 7000 series gpu's. two 7900xt's and now a 7900xtx. From July to early September I had no issues with my original 7900xt. After getting this issue, unsure if it was hardware or not, I replaced it with another, new, 7900xt. Same issue. Frustrated, I decided to buy a 7900xtx two weeks ago, and unfortunately, same issue. AMDGPU crashes that lead to complete, system freezes. During this entire process, not only have I gone through three different GPU's, but I also pretty much rebuilt this computer. I changed the CPU, motherboard, ram, power supply, and even sound cards. I reinstalled arch too many times to count. I always switched from using Gnome on Wayland to KDE on X11. I really do not believe this is a hardware issue. Considering, from my testing on Windows 11, things have worked great.\n\n## Hardware description:\n - CPU: 13th Gen Intel(R) Core(TM) i9-13900K\n - GPU: 03:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Navi 31 [Radeon RX 7900 XT/7900 XTX] [1002:744c] (rev c8)\n - System Memory: 64GB DDR5 6000MHZ\n - Display(s): Samsung Electric Company LS32CG51x\n - Type of Display Connection: DP\n\n## System information:\n - Distro name and Version: Arch Linux\n - Kernel version: Linux linux64 6.6.7-arch1-1\n - AMD official driver version: N/A\n\n## How to reproduce the issue:\n\nSimply playing a game. No pa",
       "descriptionTruncated": true,
       "patchMatches": []
     },
@@ -648,51 +771,6 @@
           "shared": [
             "reset",
             "vram"
-          ]
-        }
-      ]
-    },
-    {
-      "iid": 5884,
-      "title": "Navi31 (RX 7900 XTX): gfx ring timeout with \"Illegal opcode in command stream\", MES fails to respond to RESET and to REMOVE_QUEUE for KFD queues, escalates to MODE1 reset (VRAM lost) while a ROCm workload is active",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5884",
-      "createdAt": "2026-09-23T18:05:55.746Z",
-      "updatedAt": "2026-11-25T18:11:15.424Z",
-      "labels": [
-        "7000 dGPU series"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 7,
-      "author": "Stéphane Mallet",
-      "description": "A native OpenGL game (Project Zomboid) triggered a gfx_0.0.0 ring timeout with \"Illegal opcode in command stream\". The per-queue reset through MES failed (\"MES failed to respond to msg=RESET\"), the pipe reset is not supported by the CP firmware, so the driver escalated to a MODE1 reset. VRAM was lost and the whole desktop session (GNOME on Wayland) was restarted, killing every running application.\n\nWhat may be new compared to existing reports: a ROCm compute workload (Ollama, llama.cpp backend, in a Docker container with /dev/kfd) was running a prompt on the same GPU at the same moment. During the reset, the driver also failed to evict and remove the KFD queues (\"Failed to evict queue 4\", \"remove_all_kfd_queues_mes: Failed to remove queue 3\", \"MES failed to respond to msg=REMOVE_QUEUE\"). The ROCm runtime reported \"HW Exception by GPU node-1 ... reason: GPU Hang\" two seconds after the gfx timeout.\n\n## Hardware and software\n\n- GPU: AMD Radeon RX 7900 XTX (Navi 31, PCI ID 1002:744C, subsystem 0x5304, VBIOS 113-D70201-810009), primary display GPU\n- Second GPU: integrated Radeon Graphics (Granite Ridge), not used for display\n- CPU: AMD Ryzen 7 9700X\n- Distribution: Debian 13 (trixie) with backports\n- Kernel: 7.1.8 (Debian package 7.1.8-1\\~bpo13+1)\n- Firmware: firmware-amd-graphics 20260622-1\\~bpo13+1\n- Mesa: 25.0.7-2+deb13u1 (radeonsi for the game)\n- amdgpu.user_queue: -1 (default), no amdgpu parameter on the kernel command line\n- Desktop: GNOME Shell (mutter 48.7), Wayland sessio",
-      "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH] drm/amdgpu: Fix VRAM clearing after GPU reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261126144240.598627-1-Arunpravin.PaneerSelvam@amd.com/",
-          "date": "2026-11-26T14:43:49Z",
-          "shared": [
-            "reset",
-            "vram"
-          ]
-        },
-        {
-          "subject": "[PATCH v5 02/15] drm/amdgpu/ring: During multi-queue reset, only call begin helper if needed",
-          "url": "https://lore.kernel.org/amd-gfx/20261126093417.192538-2-Jesse.Zhang@amd.com/",
-          "date": "2026-11-26T09:36:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        },
-        {
-          "subject": "[PATCH v5 13/15] drm/amdgpu/userq: reset the gfx engine when a gfx user queue reset fails",
-          "url": "https://lore.kernel.org/amd-gfx/20261126093417.192538-13-Jesse.Zhang@amd.com/",
-          "date": "2026-11-26T09:35:11Z",
-          "shared": [
-            "fails",
-            "reset"
           ]
         }
       ]
@@ -1053,24 +1131,6 @@
           ]
         }
       ]
-    },
-    {
-      "iid": 5388,
-      "title": "amdgpu regression on RX 5700 (Navi10): 6.17.9 works, 6.18.x causes GPU hangs",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5388",
-      "createdAt": "2026-06-14T18:12:53.644Z",
-      "updatedAt": "2026-11-24T10:26:16.990Z",
-      "labels": [
-        "5000 dGPU Series",
-        "bisected"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 35,
-      "author": "James Doucet",
-      "description": "Initially posted on the Linux kernel Bugzilla, but was told to post here. Was also told to do a kernel bisect but I'd be looking at several days of rebuilding kernels alone on my system that just isn't worth it; if that's necessary for a solution I'll consider the issue unresolved and close the work item.\n\n**System:** \n\n1. GPU: RX 5700 (Navi10) \n2. CPU: I7-4770k\n3. RAM: Initially 16GB, now 8 for the time being (See below description)\n4. Distro: Arch Linux\n\nHello,\n\nI've been getting ring gfx timeouts, ring comp timeouts, GPU resets, and the like \n\n* `amdgpu: ring gfx timeout`\n* `amdgpu: GPU reset begin`\n* `amdgpu: VM fault`\n\n(see my attached coredump for more) on any kernel after 6.17.9 during certain gaming workloads, specifically Elden Ring Nightreign. In order to rule out userspace graphics regressions, I did test several Mesa and Proton versions.\n\nThe issue manifests anywhere between immediately upon startup of Nightreign, to about an hour in-game.\n\nI tested kernels:\n\n1. 7.0.1-zen (bad)\n2. 6.18.34-lts (bad)\n3. 6.18.1-arch (bad)\n4. **6.17.9-arch (good)**\n5. **6.12.75-lts (good)**\n\nRollbacks to 6.12.75-lts and 6.17.9 did not reproduce any of my issues, hence my suspicion that this is a regression of some sort between 6.17.9 and 6.18.1.\n\nDuring my testing, I did find a faulty RAM DIMM and removed it from my system, as well as reinstalling all of my packages and running a fsck to ensure no corruption was the cause, but I did not alleviate the issues.\n\nMy GPU Coredump is attach",
-      "descriptionTruncated": true,
-      "patchMatches": []
     },
     {
       "iid": 5920,
@@ -2924,82 +2984,15 @@
       "description": "Since kernel 7.2, the Wayland login screen (KWin) never appears on my HDMI-connected 4K TV. The screen stays black. KWin starts normally, its modeset commits without errors, and the greeter runs. Switching to a text VT (Ctrl+Alt+F3) works and shows the console on the same output. Kernel 7.1.13 works with the exact same userspace and firmware.\n\n### Hardware\n\n* **dGPU:** AMD Radeon RX 9070 XT, Navi 48 `[1002:7550]` rev c0, subsystem `1849:5403` (ASRock). VBIOS `113-APM7604SL-101`, build 00131098 (2024/12/03). DCN 4.0.1\n* **iGPU:** Raphael `[1002:164e]` (Ryzen 7000). No display attached.\n* **Motherboard:** ASRock B650M-C, BIOS 4.45 (08/18/2026)\n* **Display:** Hisense TV on dGPU `HDMI-A-1`, 3840x2160@60\n* `boot_vga=1` on the dGPU\n\n### Software\n\n* Fedora 44\n* KWin 6.7.5 (Plasma Login Manager 6.7.5, Wayland greeter)\n* Mesa 26.2.5\n* linux-firmware / amd-gpu-firmware 20261019\n\n### Kernel versions\n\n| Kernel | Result |\n|--------|--------|\n| 7.0.13, 7.1.3, 7.1.4, 7.1.7, 7.1.8, 7.1.13 (Fedora) | Works |\n| 7.2.7, 7.2.9, 7.2.11 (Fedora) | Black screen, every boot |\n\n### Firmware ruled out\n\nAll 7.1.13 boots used older firmware from an older initramfs (DMUB `0x0A000C00`, SMU 104.79.0). To rule firmware out, I rebuilt a 7.1.13 initramfs with the current firmware (DMUB `0x0A005000`, SMU 104.80.0, VCN rev 33), which is the same firmware the failing 7.2.11 boots load. **7.1.13 still works with the new firmware.** So the regression is in the kernel.\n\n### What I observe on 7.2.x\n\n* amdgpu 0000:03:",
       "descriptionTruncated": true,
       "patchMatches": []
-    },
-    {
-      "iid": 6133,
-      "title": "Strix Point (smu_v14_0_0): DRAM read bandwidth and Psys in gpu_metrics wrap at 65535 (16-bit MB/s and mW)",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6133",
-      "createdAt": "2026-11-13T22:59:28.304Z",
-      "updatedAt": "2026-11-14T19:21:31.448Z",
-      "labels": [
-        "Strix / Kraken"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 1,
-      "author": "Mitar",
-      "description": " Brief summary of the problem:\n\nOn Strix Point, `gpu_metrics` (`struct gpu_metrics_v3_0`) reports `average_dram_reads` and `average_dram_writes` in MB/s and `average_sys_power` in mW, each in a `uint16_t`. On this laptop both the DRAM read bandwidth and the system power go above 65535 in their units, and the reported values wrap around to small numbers.\n\n**DRAM reads.** A large language model running on the iGPU (llama.cpp with the Vulkan backend) reads DRAM at more than 65.5 GB/s. The theoretical peak of the two 64-bit DDR5-5600 channels is 89.6 GB/s. Around 65.5 GB/s the reported value jumps between about 65400 and below 500 from one second to the next, and above it, the value stays low: for stretches of 20 minutes and more it reads 1.5 to 3.5 GB/s while the GPU is 99% busy and the APU at its 30 W sustained limit. These low stretches are wrapped readings rather than a real drop.\n\n**Psys.** The laptop draws more than 65.5 W during bursts with the APU at 38 to 52 W, which its fast PPT limit holds for most of them (the FPPT residency counter grew in 36 of the 40 such samples which logged it). `average_sys_power` then reads 0.3 to 13.5 W while `average_socket_power` reads 38 to 52 W.\n\nUserspace which shows these fields therefore shows a bandwidth near zero and a system power of a few watts exactly at the highest loads.\n\nCould the PMFW report these in wider fields or in coarser units (for example `uint32_t`, or 10 MB/s and 10 mW), and `gpu_metrics` carry them in a revision with ",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6081,
-      "title": "[REGRESSION] iommu/amd: Navi 23 GPU stops working in 7.4-rc1",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6081",
-      "createdAt": "2026-11-02T18:56:06.792Z",
-      "updatedAt": "2026-11-14T15:10:21.715Z",
-      "labels": [
-        "6000 dGPU Series",
-        "Cezanne / Barcelo",
-        "bisected"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 44,
-      "author": "Nathan Blomquist",
-      "description": "My Navi 23 discrete graphics card stops working on unmodified upstream **7.4-rc1** because AMDGPU fails to initialize it during boot. AMD-Vi page faults are followed by firmware-loading errors and an AMDGPU probe failure. The card stays unbound with no render node. The integrated graphics still initialize, and the system remains accessible.\n\n## Bisect and revert results\n\nI bisected the failure to:\n\n```\nbf5bdfd1f8d4ad5c6020468d09b68b09c2adc5c2\niommu/amd: Force identity mode for selected GPUs only\n```\n\nIts exact parent is `567e74ce4dfde40a3b814de6af4adbfbe4ba1f38`.\\\nThe tested `v7.4-rc1` source is `6628e7d4c6b25c8d18f1345e3a20d21829aae7e4`.\n\nOnly `drivers/iommu/amd/iommu.c` differs between the parent and bad commit. Their configurations differ only in the local release suffix; the toolchain and signing key are identical. The fresh revert confirmation used a separate clean source worktree and an empty output directory, with no reused objects.\n\nIn the adjacent parent/commit comparison, the discrete card's IOMMU domain changes from `identity` to translated `DMA-FQ`. Its audio function stays `DMA-FQ`; the integrated graphics stay `identity` and initialize normally. The new quirk excludes the discrete card behind its AMD-vendor upstream bridge.\n\nThis isolates the triggering change, but does not establish why translated operation fails or whether reverting it is the right permanent fix.\n\n## Hardware and test setup\n\n* Ryzen 5 5600G; HP Pavilion Gaming Desktop TG01-2xxx, board 8906; BI",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6130,
-      "title": "[AMDGPU] USB-C to DisplayPort fails with AUX timeout on Lenovo ThinkPad E14 Gen 5 AMD",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6130",
-      "createdAt": "2026-11-13T20:40:37.893Z",
-      "updatedAt": "2026-11-14T14:45:16.762Z",
-      "labels": [
-        "Cezanne / Barcelo",
-        "DC",
-        "usbc"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 0,
-      "author": "Ilya Sokolov",
-      "description": "# \\[AMDGPU\\] USB-C to DisplayPort fails with AUX timeout on Lenovo ThinkPad E14 Gen 5 AMD\n\n## System information\n\n- Laptop: Lenovo ThinkPad E14 Gen 5 AMD\n- Machine type: 21JSS0Y500\n- CPU/GPU: AMD Ryzen 7 7730U / AMD Radeon Graphics (Barcelo)\n- BIOS: R2CET50W (1.32)\n- OS: Ubuntu 24.04 LTS\n- Kernel: 7.0.0-43-generic\n- Also tested: Ubuntu kernel 6.14 and Fedora Live\n- Monitor: ASUS TUF Gaming VG27AQ5A, 2560×1440, 200 Hz\n- Cable: UGREEN CM556 USB-C to DisplayPort 1.4 (model 90309)\n\n## Problem description\n\nNative USB-C to DisplayPort output does not work on the ThinkPad E14 Gen 5 AMD.\n\nWhen connecting the monitor using the UGREEN USB-C-to-DP cable, the laptop briefly reacts to the connection, but the monitor displays \"DisplayPort NO SIGNAL\".\n\nBoth DRM DisplayPort connectors remain disconnected:\n\n```text\n/sys/class/drm/card1-DP-1/status:disconnected\n/sys/class/drm/card1-DP-2/status:disconnected\n```\n\nThe problem occurs with both physical USB-C ports and both cable orientations.\n\nThe same cable and monitor work correctly at 2560×1440@200Hz on a Lenovo IdeaPad 5 14ARE05 (Ryzen 5 4500U) under both Windows 10 and Fedora Linux.\n\nThe cable also works on a MacBook Air.\n\n## Kernel logs\n\nWith DRM debugging enabled (`drm.debug=0x106`), connecting the monitor produces:\n\n```text\nDP Alt mode state on HPD: 1 Link=3\n\nDP AUX transfer fail:3\n\nAMDGPU DM aux hw bus 3:\nToo many retries, giving up. First error: -110\n\nAMDGPU DM aux hw bus 3:\n0x00600 AUX -> (ret=-110)\n\nAMDGPU DM aux hw bus 3:\n0x00600 AUX ",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 5881,
-      "title": "amdgpu forces Limited RGB / YUV range on ViewSonic VX2452 via HDMI (HawkPoint2 APU)",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5881",
-      "createdAt": "2026-09-22T20:55:16.146Z",
-      "updatedAt": "2026-11-14T13:48:05.327Z",
-      "labels": [
-        "DC",
-        "Phoenix / Hawk Point"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 7,
-      "author": "Paul Nickerson",
-      "description": "## Brief summary of the problem:\n\nMy monitor, which is connected via HDMI, has looked washed out since an update earlier this month. Blacks are a really dark gray, and light grays are all plain white. It looks like the signal is being sent as a limited 16 through 235 range, but my monitor only supports the full 0 through 255 RGB range.\n\n* I expect: Normal looking colors.\n* I get: Washed out colors, with light grays turned into white.\n* Occurrence: Constantly and consistently.\n\n## Hardware description:\n\n- CPU: AMD Ryzen 5 PRO 8540U w/ Radeon 740M Graphics\n- GPU: AMD HawkPoint2\n- System Memory: 32 GiB\n- Display(s): ViewSonic VX2452mh, 1920x1080, no 3D, no HDR\n- Type of Display Connection: HDMI\n- Laptop: HP EliteBook 845 G11 14\"\n\n## System information:\n\n- Distro name and Version: Fedora Linux 43 (Workstation Edition)\n- Kernel version: `Linux usporpnickelw1 7.2.6-100.fc43.x86_64 #1 SMP PREEMPT_DYNAMIC Mon Sep 14 22:14:44 UTC 2026 x86_64 GNU/Linux`\n- Custom kernel: N/A\n- AMD official driver version: OpenGL 4.6 (Compatibility Profile), Mesa 25.3.6, amdgpu 3.64.0\n- Desktop environment: GNOME Shell 49.10\n- Window manager: mutter 49.7 (Wayland)\n\n## How to reproduce the issue:\n\nHave the monitor plugged in via HDMI. It doesn't matter if it's plugged in before or after the laptop is turned on.\n\n### Behavioral Anomalies\n\n1. `proptest` shows:\n\n   ```\n   trying to open device '/dev/dri/card1'... done\n   opened device `AMD GPU` on driver `amdgpu` (version 3.64.0 at 0)\n   Connector 401 (HDMI-",
-      "descriptionTruncated": true,
-      "patchMatches": []
     }
   ],
   "patches": [
+    {
+      "subject": "[PATCH] drm/amdgpu: Initialize data to NULL in imu_v13_0_program_rlc_ram()",
+      "url": "https://lore.kernel.org/amd-gfx/20261128-amdgpu-uninitialized-data-imu_v13_0-v1-1-e2c0ddb75ee7@kernel.org/",
+      "date": "2026-11-28T16:26:26Z",
+      "author": "Nathan Chancellor"
+    },
     {
       "subject": "[PATCH 6.1.y] drm/amdgpu/vcn4: avoid rereading IB param length",
       "url": "https://lore.kernel.org/amd-gfx/20261128-amdgpu-vcn4-61c-v1-1-0f4b00ae33c2@certik.com/",
@@ -3232,12 +3225,6 @@
       "subject": "[PATCH v11 03/22] drm/amdgpu: add SVM core header and VM integration",
       "url": "https://lore.kernel.org/amd-gfx/20261127084149.925625-4-ray.huang@amd.com/",
       "date": "2026-11-27T08:42:23Z",
-      "author": "Huang Rui"
-    },
-    {
-      "subject": "[PATCH v11 02/22] drm/amdgpu: add SVM ioctl UAPI definitions",
-      "url": "https://lore.kernel.org/amd-gfx/20261127084149.925625-3-ray.huang@amd.com/",
-      "date": "2026-11-27T08:42:22Z",
       "author": "Huang Rui"
     }
   ]
