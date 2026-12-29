@@ -1,22 +1,282 @@
 {
-  "generatedAt": "2026-12-28T14:16:35.072Z",
+  "generatedAt": "2026-12-29T13:31:08.217Z",
   "windowDays": 14,
   "sources": {
     "gitlab": {
       "ok": true,
       "count": 150,
-      "totalOpen": 2121,
+      "totalOpen": 2124,
       "error": null,
       "url": "https://gitlab.freedesktop.org/drm/amd/-/issues"
     },
     "lore": {
       "ok": true,
-      "count": 96,
+      "count": 104,
       "error": null,
       "url": "https://lore.kernel.org/amd-gfx/"
     }
   },
   "issues": [
+    {
+      "iid": 6383,
+      "title": "A connected writeback connector doen't allow the device to enter sleep",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6383",
+      "createdAt": "2026-12-29T12:58:40.191Z",
+      "updatedAt": "2026-12-29T12:58:40.191Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 0,
+      "author": "Maxime Schmitt",
+      "description": "## Brief summary of the problem:\n\nA `connected` state GPU write-back interface (`/sys/class/drm/card1-Writeback-1`) prevents the device from going to sleep.\n\nFor context, I was trying to test [a patch I made to let the GPU sleep in nvtop](https://github.com/Syllo/nvtop/pull/618) and couldn't get my GPU (RX 6800XT) to go to sleep although nothing was using the GPU and no display nor CRTC were active.\n\nI finally got it to work by forcing the write-back connector off: `echo off > /sys/class/drm/card1-Writeback-1/status`.\n\nOn most Linux distributions, this interface stay in an `unknown` state (at boot) and will not trigger this issue. I did a crude script to set all interfaces off/on and, once probed or used by anything, the write-back interface stay `connected` indefinitely and prevents GPU to enter the sleep state.\n\nIt seems like an omission in the `amdgpu_runtime_idle_check_display` function that may affect some users (e.g., Weston compositor).\n\n## Hardware description:\n\n- CPU: Intel i5-13600K\n- GPU: Radeon RX 6800XT\n- System Memory: 64GB\n- Display(s): 0 (disconnected for this use case)\n- Type of Display Connection: None\n\n## System information:\n\n- Distro name and Version: ArchLinux\n- Kernel version: 7.4.0\n- Custom kernel: N/A\n- AMD official driver version: amdgpu, kernel driver\n- Module parameters: `runpm=-1` (default)\n\n## How to reproduce the issue:\n\n- Start the computer in headless mode (no display cable connected) with the default kernel and parameter `amdgpu.runpm=-1`.\n- T",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6270,
+      "title": "Navi 10 (RX 5700 XT): gfxhub CPG permission faults in kwin_wayland and other GL clients while a DXVK game runs -> gfx ring timeout, ring reset fails, repeated BACO resets",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6270",
+      "createdAt": "2026-12-07T23:33:50.008Z",
+      "updatedAt": "2026-12-29T11:25:05.271Z",
+      "labels": [
+        "5000 dGPU Series"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 2,
+      "author": "troikoss",
+      "description": "### Summary\n\nWhile a heavy D3D11 game runs through Proton/DXVK (RADV), the GPU context of _another_ process — usually `kwin_wayland`, sometimes a Chromium-based app — takes a gfxhub page fault from the command processor (UTCL2 client **CPG**, `PERMISSION_FAULTS: 0x3`, `RW: 0x0`). The faulting addresses are low in that process's high VA range (`0x800000009000`–`0x800001811000`); in 3 of 6 cases there is also a fault in VMID 0 at the same moment (CPF reads in crashes 2 and 4, and a CPC write with `MAPPING_ERROR: 0x1` in crash 6).\n\nThen `ring gfx_0.0.0 timeout` → `Ring gfx_0.0.0 reset failed` → BACO reset → `VRAM is lost due to GPU reset!`. After the reset, kwin_wayland's next submissions time out again and the desktop doesn't recover until a reboot.\n\nIt happened 6 times in one evening. Kernel 7.3.8 made it much rarer than 7.2.11 (27 minutes of play before the crash instead of 2–9), but the signature is identical.\n\n### Hardware\n\n- **GPU:** Sapphire NITRO+ RX 5700 XT, Navi 10 `[1002:731f]`, subsystem `[1da2:e410]`, 8 GB. VBIOS `113-410XT-XO1`, `017.001.000.049.000000`. Resizable BAR on (BAR = 8192M).\n- **CPU / board:** Ryzen 5 5600, Gigabyte B450 AORUS M (BIOS F63), 16 GB RAM.\n- **PCIe:** 3.0 x16, no AER errors logged.\n- **Display:** one monitor, 1920×1080 @ 144 Hz over DisplayPort.\n\n### Software\n\n- Fedora 45, KDE Plasma 6.8.4 Wayland session (KWin 6.8.4, Xwayland 24.1.15). During crash 1, KWin 6.8.3 was still the running instance.\n- **Kernel:** `7.2.11-300.fc45` (crashes 1–5), `",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 5711,
+      "title": "[NAVI31/GFX1100][RX 7900 XTX] linux-firmware 59ab5359 causes gfx ring illegal opcode / GPU reset failures in DX12/VKD3D games",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5711",
+      "createdAt": "2026-08-28T21:38:20.442Z",
+      "updatedAt": "2026-12-29T10:56:31.867Z",
+      "labels": [
+        "7000 dGPU series"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 69,
+      "author": "Geoknyda",
+      "description": "# Description Summary\n\nA firmware regression was introduced in linux-firmware commit:\n\n> 59ab5359 amdgpu: update GC 11.0.0 firmware\n\nAfter this firmware update, my RX 7900 XTX experiences reproducible GPU hangs in DX12/VKD3D games resulting in:\n\n> amdgpu: ring gfx_0.0.0 timeoutamdgpu: ERROR: Illegal opcode\n>\n> amdgpu: MES failed RESET\n>\n> amdgpu: GPU reset failed\n\nThe previous firmware revision (59ab5359^) does not reproduce the issue under the same workload.\n\n# Hardware\n\n> GPU: AMD Radeon RX 7900 XTX (NAVI31 / gfx1100)\n>\n> CPU: AMD Ryzen 7 7800X3D\n>\n> OS: Debian 13\n>\n> Kernel: 7.2.0-geoknyda\n\n# Software\n\n> Mesa: 26.2.x\n>\n> Proton: 11 experimental\n>\n> Game: Star Wars Jedi Survivor\n\n# Regression testing\n\nThe issue was isolated using linux-firmware git history.\n\n## Good\n\n> 59ab5359^\n\nResult:\n\n> Jedi Survivor stable\n>\n> no Steam launch options\n>\n> no RADV/VKD3D workarounds required\n\n## Bad\n\n> 59ab5359\n>\n> amdgpu: update GC 11.0.0 firmware\n\nResult:\n\n> Jedi Survivor reproduces GPU hang\n>\n> same kernel/Mesa/Proton configuration\n>\n> same workload\n\n## Firmware files changed by regression commit\n\n`59ab5359` updates:\n\n> amdgpu/gc_11_0_0_me.bin\n>\n> amdgpu/gc_11_0_0_mec.bin\n>\n> amdgpu/gc_11_0_0_mes1.bin\n>\n> amdgpu/gc_11_0_0_mes_2.bin\n>\n> amdgpu/gc_11_0_0_pfp.bin\n\n## Symptoms\n\nKernel output:\n\n> gfx_0.0.0 ring timeout\n>\n> ERROR Illegal opcode\n>\n> MES failed RESET\n>\n> MES REMOVE_QUEUE failure\n>\n> GPU reset begin\n>\n> GPU reset failed\n\nThe issue appears most frequently in DX12/VKD3D workloads",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6382,
+      "title": "there was an issue with windows a while back and i look into it on linux heres my data its  the write issue",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6382",
+      "createdAt": "2026-12-29T10:23:50.011Z",
+      "updatedAt": "2026-12-29T10:26:45.644Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 1,
+      "author": "Naganox",
+      "description": "there was about 54 lines in the log with amdgpu writing idk what on linux i figured id report this bug as a concern\n\n[iotop-test.log](/uploads/dfc5664fd221c2389015dbd32f65a3b8/iotop-test.log)\n\n[issue with a amd bug.txt](/uploads/e89331fd221c2c23a6d6f66148de851c/issue_with_a_amd_bug.txt)\n\n[ssd-test.log](/uploads/ffb9483bb8d9b281d1d2dd112f81a233/ssd-test.log)",
+      "descriptionTruncated": false,
+      "patchMatches": []
+    },
+    {
+      "iid": 5941,
+      "title": "KCQ enable failed / gfx_v10_0 resume failure (-110) after hibernate and s2idle suspend on Ryzen 3 7320U (Mendocino)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5941",
+      "createdAt": "2026-10-05T21:02:48.463Z",
+      "updatedAt": "2026-12-29T08:41:57.654Z",
+      "labels": [
+        "BIOS",
+        "Mendocino",
+        "S4",
+        "s0ix"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 20,
+      "author": "Vaibhav Shukla",
+      "description": "## \n\nBoth hibernate (`systemctl hibernate` and a direct `/sys/power/state` write) and plain suspend (`systemctl suspend`, s2idle) fail identically on this laptop. The system becomes unresponsive (black screen, no input response) and requires a hard reboot (SysRq REISUB). The common failure point in every case is the GPU (`gfx_v10_0`) failing to resume: its KCQ (Kernel Compute Queue) does not come back up, and the device ends up wedged.\n\nThis reproduces identically across Fedora 44 (kernel 7.2.7-200.fc44.x86_64) and Ubuntu 24.04 (kernel 6.14.0-37-generic), so it does not appear to be distro-specific.\n\n## Hardware\n\n* Laptop: Dell Inspiron 3535\n* CPU/APU: AMD Ryzen 3 7320U (\"Mendocino\")\n* GPU: integrated, PCI ID `1002:1506`\n* BIOS version: 1.28.0\n* RAM: 7GB usable\n\n## Software\n\n* Kernel (Fedora): 7.2.7-200.fc44.x86_64\n* Also reproduced on Ubuntu 24.04, kernel 6.14.0-37-generic\n* `cat /sys/power/mem_sleep` → `[s2idle]` only, no `deep` (S3) option available at all on this firmware\n* amdgpu.gpu_recovery=1 is set on the kernel cmdline\n\n## Steps to reproduce\n\n1. `sudo systemctl suspend` (s2idle) — screen goes black, system never resumes, requires hard reboot.\n2. `sudo systemctl hibernate` — same result.\n3. Direct kernel test, bypassing systemd entirely: `echo disk | sudo tee /sys/power/state` — same result.\n4. Also tried forcing `SuspendState=freeze` via `/etc/systemd/sleep.conf.d/freeze.conf` — kernel still logged `PM: suspend entry (s2idle)` rather than freeze, and the same hang oc",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6111,
+      "title": "[7.3 regression] eDP backlight has no effect: LCD panel sets DPCD 0x317 OLED bit, CACP gets enabled (Phoenix 780M, BOE NE160WUM-NY6)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6111",
+      "createdAt": "2026-11-09T04:19:53.843Z",
+      "updatedAt": "2026-12-29T02:50:26.727Z",
+      "labels": [
+        "A+N",
+        "DC",
+        "Phoenix / Hawk Point",
+        "bisected"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 7,
+      "author": "Htet Oo Wai Yan",
+      "description": "## Brief summary\n\nSince 7.3, brightness changes have no effect on the internal panel. `/sys/class/backlight/amdgpu_bl2/brightness` accepts writes, but the panel stays at the brightness it booted with. This happens with the default backlight mode (AMD AUX), with `amdgpu.backlight=0` (PWM) and with `amdgpu.dcdebugmask=0x40000`. 7.2.10 works. There are no amdgpu errors in dmesg.\n\nThe panel is an IPS LCD, but it sets the `oled` bit in the AMD sink-caps DPCD byte: `DP_SOURCE_SINK_CAP` (0x317) reads **0x19**. 7.3 therefore classifies it as OLED, and the connector's `panel_type` property reads 1 (OLED). The EDID has no OLED marker: the AMD VSDB v3 panel-type bits are 0, and there is no DisplayID Display Parameters block. 7.2 also read that bit (it selects AUX backlight), but nothing else depended on it.\n\n`DP_EDP_GENERAL_CAP_2` (0x703) reads **0x09**, so `panel_luminance_control` is false. AMD AUX is still selected, as in 7.2, and 5a67d2e05589 does not apply.\n\nThe regression comes from 7b0cc3085216 (\"drm/amd/display: Enable CACP on Linux\"):\n\n- `amdgpu_dm_update_cacp_caps()` sets `cacp_supported` for any non-LCD eDP panel on DCN \\>= 3.1.4, so CACP is enabled on this LCD.\n- **AUX (default):** with CACP active, brightness writes reach the panel path but have no visible effect.\n- **PWM (`amdgpu.backlight=0`):** `dmub_abm_set_backlight_level_pwm_ex()` programs the backlight on the CACP branch only for `PANEL_TYPE_MINILED`. For this \"OLED\" panel it returns false and nothing is written; `ac",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6381,
+      "title": "ThinkPad X13 Gen 2 AMD (20XJ) — 10-second noirq resume delay and NVMe resets during s2idle, avoided with iommu=pt",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6381",
+      "createdAt": "2026-12-29T00:35:15.012Z",
+      "updatedAt": "2026-12-29T00:35:15.012Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 0,
+      "author": "XEIN",
+      "description": "``### Brief summary of the problem\n\nHi,\n\nI'm a Linux end user experiencing a consistently slow resume from\ns2idle on a ThinkPad X13 Gen 2 AMD.\n\nI started investigating this while troubleshooting an external USB\nhard drive that would sometimes disappear after resume. During that\ninvestigation, I discovered that the internal NVMe controller was\nbeing reset on every resume, even with the external drive disconnected.\n\nLooking through several months of kernel logs, I found 379 recorded\nsuspend/resume cycles and 379 corresponding NVMe controller resets.\n\nThe following message appears on every resume with the default\nIOMMU configuration:\n\n```\nnvme nvme0: resetting controller due to persistent internal error\n```\n\nBooting with `iommu=pt` eliminates the noticeable resume delay and\nthe NVMe controller resets in my tests.\n\n### Hardware description\n\n- Lenovo ThinkPad X13 Gen 2a (20XJS03301)\n- AMD Ryzen 5 PRO 5650U (Cezanne)\n- BIOS R1NET67W (1.37), 04/16/2026\n- AMD PMC firmware 64.76.0\n- WDC PC SN730 256 GB NVMe SSD\n- SSD firmware 11170101\n\n### amd_s2idle report\n\nI performed two controlled tests, each consisting of three\n60-second suspend cycles, using the same kernel and power profile,\non battery power, with no external USB devices connected.\n\n| Measurement | Default IOMMU (Translated) | iommu=pt (Passthrough) |\n|---|---|---|\n| Suspend cycles | 3 | 3 |\n| NVMe controller resets | 3 | 0 |\n| Average noirq resume time | 10280.6 ms | 33.7 ms |\n| NVMe SMART error log entries | 445 → 448 | 448 →",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6380,
+      "title": "amdgpu: dGPU stuck at battery clock limits on AC power when amdgpu loads before the ACPI AC driver (SI/Oland)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6380",
+      "createdAt": "2026-12-28T21:28:00.469Z",
+      "updatedAt": "2026-12-28T21:28:00.469Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 0,
+      "author": "Richard Lovas",
+      "description": "## Summary\n\nOn my laptop, the dGPU stays capped at its battery clocks (400 MHz SCLK / 600 MHz MCLK instead of 750/900) while on AC power, if `amdgpu` initializes after the ACPI `battery` driver but before the ACPI `ac` driver.\n\namdgpu reads the power source once during device init and only re-reads it on an ACPI AC event. The `ac` driver registering later doesn't trigger a re-read, so the wrong state persists until the charger is unplugged and replugged.\n\n## System\n\n- Laptop: Lenovo G510, Intel Core i7-4702MQ\n- dGPU: Radeon R7 M265 (Oland) \\[1002:6604\\], subsystem \\[17aa:380b\\], rev 00\n- iGPU: Intel HD 4600, drives all displays\n- Distro: openSUSE Tumbleweed (`CONFIG_ACPI_AC=m`, `CONFIG_ACPI_BATTERY=m`, `CONFIG_DRM_AMDGPU=m`)\n- Kernel: 7.3.9. Also seen on 6.18.68 and earlier 7.3.x releases.\n- amdgpu parameters: `si_support=1 runpm=0 ppfeaturemask=0xfff7ffff`\n\n## Boot logs\n\nBad order: amdgpu in the initramfs, initializes before the AC driver\n\n```\n[    5.669014] ACPI: battery: Slot [BAT1] (battery present)\n[   11.656527] amdgpu 0000:01:00.0: initializing kernel modesetting (OLAND 0x1002:0x6604 0x17AA:0x380B 0x00).\n[   13.713154] ACPI: AC: AC Adapter [ACAD] (on-line)\n```\n\nGood order: amdgpu omitted from the initramfs\n\n```\n[    5.600039] ACPI: battery: Slot [BAT1] (battery present)\n[   10.081034] ACPI: AC: AC Adapter [ACAD] (on-line)\n[   14.887497] amdgpu 0000:01:00.0: initializing kernel modesetting (OLAND 0x1002:0x6604 0x17AA:0x380B 0x00).\n```\n\nKernel versions of these two boots",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6281,
+      "title": "[Navi 23 / RX 6600M] DMCUB error, then flip_done timed out: full desktop freeze while gaming (kernel 7.3.x)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6281",
+      "createdAt": "2026-12-10T21:17:19.017Z",
+      "updatedAt": "2026-12-28T20:13:32.015Z",
+      "labels": [
+        "6000 dGPU Series"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 2,
+      "author": "Thiago Falcao",
+      "description": "### Description\n\nWhile a Direct3D 11 game runs under Proton, the whole desktop freezes (mouse cursor included), the screen goes black, and the system never recovers. Only a hard reboot works. No GPU ring timeout or GPU reset is logged. The kernel log shows the same sequence every time:\n\n```\namdgpu 0000:03:00.0: [drm] *ERROR* dc_dmub_srv_log_diagnostic_data: DMCUB error - collecting diagnostic data\namdgpu 0000:03:00.0: [drm] *ERROR* dc_dmub_srv_log_diagnostic_data: DMCUB error - collecting diagnostic data\namdgpu 0000:03:00.0: Failed to enable gfxoff!   (sometimes \"Failed to disable gfxoff!\")\namdgpu 0000:03:00.0: [drm] *ERROR* [CRTC:436:crtc-0] flip_done timed out\n```\n\n### Occurrences\n\n- 26 Nov 2026, 21:38 and 21:44: kernel 7.3.4-200.fc44\n- 9 Dec 2026, 21:01, 21:04 and 21:36: kernel 7.3.6-200.fc44\n- 10 Dec 2026, 21:44: kernel 7.3.8-200.fc44 (full log attached)\n\nThese errors don't appear in the kernel logs before 26 Nov 2026 (kernels up to 7.2.15 and 7.3.3). The game's full release (10 Nov) falls in the same period, so this is not a confirmed regression range.\n\n### Hardware\n\n- GPU: AMD Radeon RX 6600M (Navi 23), PCI 0000:03:00.0, in a Minisforum HX90G mini-PC\n- CPU: AMD Ryzen 9 5900HX; its integrated GPU (Cezanne) has no display attached\n- Display: one monitor on DisplayPort from the RX 6600M (card1-DP-1): 2560x1440 at 59.95 Hz, 8 bpc, no VRR or HDR\n\n### Software\n\n- Fedora 44, KDE Plasma 6.8.4 on Wayland; the game runs through Xwayland\n- Mesa 26.2.7 (RADV)\n- amd-gpu-firmware 202",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6379,
+      "title": "[Regression] Radeon 780M (Phoenix / DCN 3.1.4): Persistent kworker CPU usage at idle due to PSR state polling, resolved by amdgpu.dcdebugmask=0x10",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6379",
+      "createdAt": "2026-12-28T17:02:12.572Z",
+      "updatedAt": "2026-12-28T17:02:12.572Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 0,
+      "author": "Gino D'Amario",
+      "description": "## Summary\n\nI have been experiencing persistent CPU usage from multiple kworker threads on newer Linux kernels on my Framework Laptop 13 AMD. The issue is still present on kernel 7.4.\n\nThe workers remain active even when the system is idle, with no applications actively rendering or animations running.\n\nBooting into the 6.18 LTS kernel eliminates the noticeable issue. Disabling Panel Self Refresh (PSR) on kernel 7.4 using `amdgpu.dcdebugmask=0x10` also resolves it, reducing combined kworker CPU usage by approximately 90%.\n\nUsing ftrace, I was able to narrow down the problem to `amdgpu_dm_crtc_vblank_control_worker` and repeated PSR state polling.\n\n## Hardware\n\n* Laptop: Framework Laptop 13 (AMD Ryzen 7040 Series)\n* CPU: AMD Ryzen 7 7840U\n* GPU: AMD Radeon 780M (Phoenix)\n* PCI ID: 1002:15bf (rev c4)\n* BIOS: 03.20\n* Display: Internal BOE 0x0BCA, 2256x1504, eDP-1\n* External monitors: None\n* DCN: 3.1.4\n* Display Core: 3.2.401\n* DMUB firmware: 0x08006500\n\n## Software\n\n* Distribution: CachyOS (Arch Linux)\n* Kernel: 7.4.0-6-cachyos\n* Known working kernel: 6.18.68-1-cachyos-lts\n* Display server: Wayland\n* Compositor: Umbriel\n* GPU driver: amdgpu\n* Power profile: low-power\n* Running on battery\n\n## Regression range\n\n| Kernel | Result |\n|--------|--------|\n| 6.18 LTS | Good |\n| 7.3.9 | Bad |\n| 7.4.0 | Bad |\n| 7.4.0 with amdgpu.dcdebugmask=0x10 | Good |\n\nI have not determined the exact first affected kernel version or performed a kernel bisect.\n\nBoth the 6.18 LTS and 7.4 kernels load the",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6275,
+      "title": "[RX 6600] Display does not come back after unplugging and replugging HDMI cable from the graphics card kernel 7.3.6 (HDMI-A-1)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6275",
+      "createdAt": "2026-12-09T12:55:49.322Z",
+      "updatedAt": "2026-12-28T16:41:13.286Z",
+      "labels": [
+        "6000 dGPU Series"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 19,
+      "author": "B K",
+      "description": "### Summary\n\nUnplugging the HDMI cable from the GPU side (`card1-HDMI-A-1`) and plugging it back in results in a permanent black screen / no signal. The system itself does not freeze—background services continue running and logging—but the display never reconnects, forcing a hard reboot.\n\n### System Information\n\n- **GPU:** AMD Radeon RX 6600\n- **CPU:** AMD Ryzen 5 5600\n- **Motherboard:** Gigabyte B450M S2H\n- **Monitor:** Samsung LC24RG50 (1920x1080 @ 144 Hz, connected via HDMI)\n- **OS:** Fedora Linux 44 (KDE Plasma Desktop Edition) x86_64\n- **Kernel:** `7.3.6-200.fc44.x86_64`\n- **Desktop Environment:** KDE Plasma 6.8.4 (KWin Wayland)\n\n### Steps to Reproduce\n\n1. Boot into KDE Plasma Wayland with a single monitor connected via HDMI (`card1-HDMI-A-1`).\n2. Unplug the HDMI cable from the GPU port on the PC.\n3. Plug the HDMI cable back into the same port.\n\n### Expected Behavior\n\nThe HDMI hotplug event is detected and the display output resumes automatically.\n\n### Actual Behavior\n\n- The monitor stays black / receives no signal after replugging.\n- Desktop shortcuts (e.g., `Ctrl+Alt+T`) stop responding because KWin remains stuck in a 0-output state.\n- The kernel and user services remain alive (verified via `journalctl -b -1` showing normal service logs a full minute after the disconnect).\n- No errors appear in `journalctl -b -1 -p 3` from `amdgpu`.\n\n### Relevant Logs (`journalctl -b -1`)\n\n```text\nDec 09 15:07:44 fedora plasmashell[1859]: requesting unexisting screen geometry 0\nDec 09 ",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6176,
+      "title": "amdgpu: ~3-minute delay during warm reboot after BIOS update (Lenovo LOQ 15APH8, Phoenix 780M)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6176",
+      "createdAt": "2026-11-20T12:54:17.179Z",
+      "updatedAt": "2026-12-28T15:41:45.586Z",
+      "labels": [
+        "Phoenix / Hawk Point"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 3,
+      "author": "yahia",
+      "description": "## Description\n\n### Hardware / software\n\n* **Laptop:** Lenovo LOQ 15APH8 (82XT)\n* **BIOS:** LYCN50WW (07/06/2026), EC firmware 1.50\n* **CPU:** AMD Ryzen 7 7840HS\n* **iGPU:** AMD Radeon 780M (Phoenix, PCI `0000:05:00.0`, device ID `1002:15bf`)\n* **dGPU:** NVIDIA RTX 4050\n* **OS:** Arch Linux\n* **Kernel:** `7.3.5-arch1-1`\n* **linux-firmware:** `20261019-1`\n* **Display:** Hyprland (Wayland)\n* **Boot:** GRUB, UEFI, Secure Boot disabled\n* **AMDGPU:** 3.64.0\n* **Display Core:** 3.2.392\n* **SMU firmware:** 76.108.0\n* **DMUB:** `0x08006500`\n\nThe problem started immediately after updating the BIOS to LYCN50WW.\n\n### Problem description\n\nWarm reboots take approximately 3 minutes. During the delay, the screen is completely black, the fans continue spinning loudly, and the keyboard backlight remains on.\n\nA full shutdown followed by pressing the power button takes less than 20 seconds.\n\nFedora rebooted normally on this same hardware before the BIOS update.\n\nSystemd userspace shutdown completes normally. The delay occurs after the last userspace shutdown hook.\n\n### Isolation tests\n\n| Test | Result |\n|------|--------|\n| `sync; echo s > /proc/sysrq-trigger; echo b > /proc/sysrq-trigger` | Fast |\n| `reboot -f` | \\~3-minute delay |\n| Stop compositor, unload `amdgpu`, then `reboot -f` | Fast |\n| Blacklist NVIDIA modules | No improvement |\n| Blacklist `ideapad_laptop` | No improvement |\n\nThe most significant observation is that unloading the AMDGPU driver before rebooting eliminates the delay.\n\nT",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6368,
+      "title": "amdgpu: PCIe Gen 6 root port (64 GT/s) causes Gen 1 fallback in amdgpu_device_get_pcie_info()",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6368",
+      "createdAt": "2026-12-26T21:31:15.920Z",
+      "updatedAt": "2026-12-28T15:30:33.051Z",
+      "labels": [
+        "AMDgpu"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 1,
+      "author": "Joe Werhan",
+      "description": "### Summary\n\nWhen passing through an AMD GPU to a QEMU VM with a PCIe 6.0 root port, `amdgpu` fails to recognize the upstream PCIe speed and falls back to PCIe Gen 1 (`2.5 GT/s`).\n\n### Root Cause\n\nIn `drivers/gpu/drm/amd/amdgpu/amdgpu_device.c`, `amdgpu_device_get_pcie_info()` checks `platform_speed_cap` via an `if / else if`chain covering `PCIE_SPEED_32_0GT`. Because QEMU's `pcie-root-port` now advertises `64.0 GT/s`(`PCIE_SPEED_64_0GT`) by default, `platform_speed_cap` does not match any existing branch, and the fallback sets `CAIL_PCIE_LINK_SPEED_SUPPORT_GEN1`.\n\n## System information:\n\n- Ubuntu 26.04 LTS\n- Kernel version: `7.0.0-56-generic`\n- AMDGPU `3.64.0`\n- QEMU `11.2.0`\n- `amdgpu.pcie_gen_cap=0` (autodetect)\n\n### Workaround\n\nSet the `speed` property of the QEMU `pcie-root-port` associated with the passed-through GPU to `16`\n\neg:\n\n```\n[device \"qemu_pcie5\"]\ndriver = \"pcie-root-port\"\nspeed = \"16\"\n```",
+      "descriptionTruncated": false,
+      "patchMatches": []
+    },
+    {
+      "iid": 6376,
+      "title": "[amdgpu][DCN 3.02] No HDMI 2.1 FRL audio at 4K@120Hz on RX 6600 XT due to wrong HPO_AFMT/HPO_VPG register offsets and pre-training ACR programming",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6376",
+      "createdAt": "2026-12-28T09:09:05.922Z",
+      "updatedAt": "2026-12-28T15:17:16.337Z",
+      "labels": [
+        "6000 dGPU Series",
+        "DC"
+      ],
+      "assigned": false,
+      "assignees": [],
+      "comments": 1,
+      "author": "Zhihang Zhao",
+      "description": "### Brief Summary\n\nOn AMD Radeon RX 6600 XT (DCN 3.02), HDMI audio output is silent when running HDMI 2.1 FRL modes (`3840x2160@120.00Hz` RGB 4:4:4, 4-lane FRL @ 32 Gbps). Hardware register inspection traced this to two defects in `amdgpu` Display Core (DC).\n\n### System & Link Information\n\n- **GPU:** AMD Radeon RX 6600 XT (Navi 23 / DCN 3.02)\n- **OS & Audio Stack:** Arch Linux (Omarchy rolling release, Limine UKI, PipeWire)\n- **Connector & Mode:** `HDMI-A-1` connected to `G32P5` at `3840x2160@120.00Hz` RGB 4:4:4\n- **FRL Link Status:** `SCDC 0x31 = 0x34` (4-lane FRL locked @ 32 Gbps), `SCDC 0x50..0x58` error counters all `0`\n\n### Root Cause Analysis\n\n1. **Wrong `AFMT` and `VPG` register tables in `dcn302_hpo_frl_stream_encoder_create`:** `dcn302_hpo_frl_stream_encoder_create` points the HDMI 2.1 FRL stream encoder's `AFMT` and `VPG` register tables to `DIG5` address ranges (`0x5a34..0x5a47` and `0x5a28..0x5a2c`), which do not exist on this ASIC, omitting the dedicated `HPO_AFMT` (`0x991c..0x992f`) and `HPO_VPG` (`0x9931..0x9935`) blocks. Consequently, `HPO_AFMT` remains powered down (`0x992f = 0x00000130`) and muted (`0x992a = 0x04000800`), and Audio InfoFrames are never written to hardware.\n2. **Premature ACR and data-island parameter programming during initial FRL link training:** During initial FRL link training, audio ACR divider calculation and data-island borrowing parameters execute before the actual negotiated FRL link rate is finalized, causing a parameter mismatch on",
+      "descriptionTruncated": true,
+      "patchMatches": []
+    },
+    {
+      "iid": 6377,
+      "title": "Renoir/Lucienne iGPU in VFIO passthrough (Proxmox VE/KVM guest): GPU init fails after guest reboot since 66a50fa49db5 (reset-on-init removed, unload-time reset never runs on shutdown)",
+      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6377",
+      "createdAt": "2026-12-28T14:34:42.638Z",
+      "updatedAt": "2026-12-28T14:44:43.365Z",
+      "labels": [],
+      "assigned": false,
+      "assignees": [],
+      "comments": 1,
+      "author": "Loïc Cotonéa",
+      "description": "## Summary\n\n**This is a virtualized setup, not bare metal.** The affected system is a KVM/QEMU virtual machine on a Proxmox VE host. The APU's integrated GPU is given to that VM with PCI passthrough (VFIO). The failing amdgpu driver runs in the guest; on the host, the iGPU is bound to `vfio-pci`.\n\nSince v6.19, `soc15_need_reset_on_init()` no longer returns true for `CHIP_RENOIR`. This change is commit 66a50fa49db5, `Revert \"drm/amd: fix gfx hang on renoir in IGT reload test\"`.\n\nThe replacement reset lives in `amdgpu_device_ip_fini_early()`: an APU with GC \\< 11 gets `amdgpu_asic_reset()`. That function only runs when the driver is unloaded. On reboot or poweroff, `amdgpu_pci_shutdown()` only calls `amdgpu_device_prepare()` and `amdgpu_device_suspend()`, so the unload-time reset is never reached.\n\nFor a Renoir-family iGPU passed through to a VM, the host cannot reset the device. Its only reset method is a secondary bus reset, and that is refused because the iGPU shares bus 05 with other SoC functions the host keeps (PSP/ccp, xHCI, HDA, ACP, SFH). As a result, nothing resets the GPU between two guest boots anymore. The guest then fails GPU init:\n\n```text\namdgpu 0000:01:00.0: psp gfx command LOAD_TA(0x1) failed and response status is (0x7)\namdgpu 0000:01:00.0: SMU is initialized successfully!\namdgpu 0000:01:00.0: [drm:amdgpu_ring_test_helper [amdgpu]] *ERROR* ring gfx test failed (-110)\namdgpu 0000:01:00.0: hw_init of IP block <gfx_v9_0> failed -110\namdgpu 0000:01:00.0: amdgpu_d",
+      "descriptionTruncated": true,
+      "patchMatches": [
+        {
+          "subject": "[PATCH 2/2] drm/amdgpu: Make the freeze-time reset decision independent of ACPI",
+          "url": "https://lore.kernel.org/amd-gfx/20261225110847.37243-3-8@tle.id.au/",
+          "date": "2026-12-25T11:09:38Z",
+          "shared": [
+            "reset",
+            "time"
+          ]
+        }
+      ]
+    },
     {
       "iid": 6316,
       "title": "[Vega20 / Radeon VII] UVD interrupts lost after S3 suspend abort reset: \"Fence fallback timer expired on ring uvd\", decode 75x slower until reboot",
@@ -34,16 +294,6 @@
       "description": "### Hardware & Software Environment\n\n- GPU: Radeon VII, Vega 20 `[1002:66af]` (rev c1), VBIOS 113-D3600200-106\n- Board: Gigabyte X470 AORUS ULTRA GAMING, BIOS F66d, Ryzen CPU\n- Kernel: 7.3.8 (linux-7.3.y), also with the S3 abort fixes from\n  https://lore.kernel.org/dri-devel/20261210042709.270006-1-rosenp@gmail.com/   installed. The UVD problem is the same with and without them.\n- linux-firmware 20261124, Mesa 26.3.2\n- Arch Linux, Hyprland (Wayland)\n\n### Description\n\nAfter an S3 suspend that is aborted before the noirq phase, the\n\"S3 suspend abort case, let's reset ASIC.\" MODE1 reset in\nsoc15_common_resume() leaves UVD instance 0 with no interrupts reaching\nthe IH. Every UVD fence then completes only through the fence fallback\ntimer:\n\n```\namdgpu 0000:0b:00.0: Fence fallback timer expired on ring uvd\n```\n\nThe ring works, just slowly: resume takes about 4 s longer, and VA-API\nH.264 decode of a 30-frame clip takes 9.8 s instead of 0.13 s. This lasts\nuntil reboot.\n\nA real S3 cycle (`rtcwake -m mem`) does not show this. Neither does an abort\nafter the noirq phase (`pm_test=platform`), where the noirq ASIC reset runs\nfirst.\n\n### Steps to reproduce\n\n1. Fresh boot.\n2. `echo devices > /sys/power/pm_test; echo mem > /sys/power/state`\n   (any S3 abort before the noirq phase should do the same).\n3. Decode on UVD, for example:\n   `ffmpeg -hwaccel vaapi -hwaccel_device /dev/dri/renderD128 -hwaccel_output_format vaapi -i clip.mp4 -f null -`\n4. dmesg shows \"Fence fallback timer expired on ri",
       "descriptionTruncated": true,
       "patchMatches": [
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "suspend",
-            "reset",
-            "ring"
-          ]
-        },
         {
           "subject": "[PATCH] drm/amdgpu: allow VCE suspend during GPU reset",
           "url": "https://lore.kernel.org/amd-gfx/TY3PR01MB112119E102EA64E364B481D18FD26A@TY3PR01MB11211.jpnprd01.prod.outlook.com/",
@@ -75,23 +325,6 @@
       "patchMatches": []
     },
     {
-      "iid": 6176,
-      "title": "amdgpu: ~3-minute delay during warm reboot after BIOS update (Lenovo LOQ 15APH8, Phoenix 780M)",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6176",
-      "createdAt": "2026-11-20T12:54:17.179Z",
-      "updatedAt": "2026-12-28T11:30:19.706Z",
-      "labels": [
-        "Phoenix / Hawk Point"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 1,
-      "author": "yahia",
-      "description": "## Description\n\n### Hardware / software\n\n* **Laptop:** Lenovo LOQ 15APH8 (82XT)\n* **BIOS:** LYCN50WW (07/06/2026), EC firmware 1.50\n* **CPU:** AMD Ryzen 7 7840HS\n* **iGPU:** AMD Radeon 780M (Phoenix, PCI `0000:05:00.0`, device ID `1002:15bf`)\n* **dGPU:** NVIDIA RTX 4050\n* **OS:** Arch Linux\n* **Kernel:** `7.3.5-arch1-1`\n* **linux-firmware:** `20261019-1`\n* **Display:** Hyprland (Wayland)\n* **Boot:** GRUB, UEFI, Secure Boot disabled\n* **AMDGPU:** 3.64.0\n* **Display Core:** 3.2.392\n* **SMU firmware:** 76.108.0\n* **DMUB:** `0x08006500`\n\nThe problem started immediately after updating the BIOS to LYCN50WW.\n\n### Problem description\n\nWarm reboots take approximately 3 minutes. During the delay, the screen is completely black, the fans continue spinning loudly, and the keyboard backlight remains on.\n\nA full shutdown followed by pressing the power button takes less than 20 seconds.\n\nFedora rebooted normally on this same hardware before the BIOS update.\n\nSystemd userspace shutdown completes normally. The delay occurs after the last userspace shutdown hook.\n\n### Isolation tests\n\n| Test | Result |\n|------|--------|\n| `sync; echo s > /proc/sysrq-trigger; echo b > /proc/sysrq-trigger` | Fast |\n| `reboot -f` | \\~3-minute delay |\n| Stop compositor, unload `amdgpu`, then `reboot -f` | Fast |\n| Blacklist NVIDIA modules | No improvement |\n| Blacklist `ideapad_laptop` | No improvement |\n\nThe most significant observation is that unloading the AMDGPU driver before rebooting eliminates the delay.\n\nT",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
       "iid": 6374,
       "title": "amdgpu Navi 22 (RX 6700 XT ×2): ring comp timeout under Vulkan compute — recovery works, second GPU then degrades (kiq fence timeouts), gpu_recovery OFF by default",
       "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6374",
@@ -116,21 +349,6 @@
           ]
         }
       ]
-    },
-    {
-      "iid": 6376,
-      "title": "[amdgpu][DCN 3.02] No HDMI 2.1 FRL audio at 4K@120Hz on RX 6600 XT due to wrong HPO_AFMT/HPO_VPG register offsets and pre-training ACR programming",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6376",
-      "createdAt": "2026-12-28T09:09:05.922Z",
-      "updatedAt": "2026-12-28T09:09:05.922Z",
-      "labels": [],
-      "assigned": false,
-      "assignees": [],
-      "comments": 0,
-      "author": "Zhihang Zhao",
-      "description": "### Brief Summary\n\nOn AMD Radeon RX 6600 XT (DCN 3.02), HDMI audio output is silent when running HDMI 2.1 FRL modes (`3840x2160@120.00Hz` RGB 4:4:4, 4-lane FRL @ 32 Gbps). Hardware register inspection traced this to two defects in `amdgpu` Display Core (DC).\n\n### System & Link Information\n\n- **GPU:** AMD Radeon RX 6600 XT (Navi 23 / DCN 3.02)\n- **OS & Audio Stack:** Arch Linux (Omarchy rolling release, Limine UKI, PipeWire)\n- **Connector & Mode:** `HDMI-A-1` connected to `G32P5` at `3840x2160@120.00Hz` RGB 4:4:4\n- **FRL Link Status:** `SCDC 0x31 = 0x34` (4-lane FRL locked @ 32 Gbps), `SCDC 0x50..0x58` error counters all `0`\n\n### Root Cause Analysis\n\n1. **Wrong `AFMT` and `VPG` register tables in `dcn302_hpo_frl_stream_encoder_create`:** `dcn302_hpo_frl_stream_encoder_create` points the HDMI 2.1 FRL stream encoder's `AFMT` and `VPG` register tables to `DIG5` address ranges (`0x5a34..0x5a47` and `0x5a28..0x5a2c`), which do not exist on this ASIC, omitting the dedicated `HPO_AFMT` (`0x991c..0x992f`) and `HPO_VPG` (`0x9931..0x9935`) blocks. Consequently, `HPO_AFMT` remains powered down (`0x992f = 0x00000130`) and muted (`0x992a = 0x04000800`), and Audio InfoFrames are never written to hardware.\n2. **Premature ACR and data-island parameter programming during initial FRL link training:** During initial FRL link training, audio ACR divider calculation and data-island borrowing parameters execute before the actual negotiated FRL link rate is finalized, causing a parameter mismatch on",
-      "descriptionTruncated": true,
-      "patchMatches": []
     },
     {
       "iid": 3200,
@@ -233,33 +451,6 @@
       "patchMatches": []
     },
     {
-      "iid": 5711,
-      "title": "[NAVI31/GFX1100][RX 7900 XTX] linux-firmware 59ab5359 causes gfx ring illegal opcode / GPU reset failures in DX12/VKD3D games",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5711",
-      "createdAt": "2026-08-28T21:38:20.442Z",
-      "updatedAt": "2026-12-27T13:43:26.602Z",
-      "labels": [
-        "7000 dGPU series"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 68,
-      "author": "Geoknyda",
-      "description": "# Description Summary\n\nA firmware regression was introduced in linux-firmware commit:\n\n> 59ab5359 amdgpu: update GC 11.0.0 firmware\n\nAfter this firmware update, my RX 7900 XTX experiences reproducible GPU hangs in DX12/VKD3D games resulting in:\n\n> amdgpu: ring gfx_0.0.0 timeoutamdgpu: ERROR: Illegal opcode\n>\n> amdgpu: MES failed RESET\n>\n> amdgpu: GPU reset failed\n\nThe previous firmware revision (59ab5359^) does not reproduce the issue under the same workload.\n\n# Hardware\n\n> GPU: AMD Radeon RX 7900 XTX (NAVI31 / gfx1100)\n>\n> CPU: AMD Ryzen 7 7800X3D\n>\n> OS: Debian 13\n>\n> Kernel: 7.2.0-geoknyda\n\n# Software\n\n> Mesa: 26.2.x\n>\n> Proton: 11 experimental\n>\n> Game: Star Wars Jedi Survivor\n\n# Regression testing\n\nThe issue was isolated using linux-firmware git history.\n\n## Good\n\n> 59ab5359^\n\nResult:\n\n> Jedi Survivor stable\n>\n> no Steam launch options\n>\n> no RADV/VKD3D workarounds required\n\n## Bad\n\n> 59ab5359\n>\n> amdgpu: update GC 11.0.0 firmware\n\nResult:\n\n> Jedi Survivor reproduces GPU hang\n>\n> same kernel/Mesa/Proton configuration\n>\n> same workload\n\n## Firmware files changed by regression commit\n\n`59ab5359` updates:\n\n> amdgpu/gc_11_0_0_me.bin\n>\n> amdgpu/gc_11_0_0_mec.bin\n>\n> amdgpu/gc_11_0_0_mes1.bin\n>\n> amdgpu/gc_11_0_0_mes_2.bin\n>\n> amdgpu/gc_11_0_0_pfp.bin\n\n## Symptoms\n\nKernel output:\n\n> gfx_0.0.0 ring timeout\n>\n> ERROR Illegal opcode\n>\n> MES failed RESET\n>\n> MES REMOVE_QUEUE failure\n>\n> GPU reset begin\n>\n> GPU reset failed\n\nThe issue appears most frequently in DX12/VKD3D workloads",
-      "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        }
-      ]
-    },
-    {
       "iid": 6370,
       "title": "Renoir: compute ring IB tests time out on s2idle resume",
       "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6370",
@@ -330,21 +521,6 @@
       "author": "RAZVAN0777",
       "description": "On HDMI, my TV goes black for 2-3 seconds each time VRR turns on or off. With KWin's \"Automatic\" policy, this happens whenever a fullscreen window opens or closes, even for a screenshot.\n\nSame symptom as #2200 (RX 6800 XT, Samsung Q70A, 2022). I am opening a new issue because that one has had no comments since 2023, and this is newer hardware on a current kernel.\n\n#2200 says the Windows driver behaves the same. I do not get these blanks on Windows with the same PC, cable and mode. The TV shows FreeSync Premium on the desktop at a fixed 144 Hz, so VRR seems to stay active all the time.\n\nThat looks like what the passive VRR series from September does: https://ratatoskr.run/dri-devel/2026/09/17493802/t I found no v2 and no sign that it was merged. **Is it still planned, and is there a target kernel?**\n\nNot the same as #6364: that one is short irregular flashes while VRR is on. Here the whole screen goes black exactly at VRR on/off.\n\n## System\n\n- GPU: RX 9070 XT (Sapphire Nitro+, 1002:7550), DCN 4.0.1\n- Display: Samsung 50QN90C TV\n- HDMI 2.2 cable, certified 96Gbps (Club 3D HDMI cable - https://www.club-3d.com/shop/cac-2372)\n- Mode: 3840x2160@143.86, 10 bpc, RGB Full, SDR\n- Kernel: 7.4.0-1-cachyos-bore (downstream, not tested on mainline)\n- linux-firmware-amdgpu 20261124, DMUB 0x0A001400\n- Mesa 26.3.3, KWin 6.8.4 (Wayland)\n\n## Steps to reproduce\n\n1. In KDE, set Adaptive Sync to \"Automatic\".\n2. Press PrtScrn (Spectacle opens fullscreen): VRR on, TV goes black.\n3. Close Spectacle: ",
       "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6368,
-      "title": "amdgpu: PCIe Gen 6 root port (64 GT/s) causes Gen 1 fallback in amdgpu_device_get_pcie_info()",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6368",
-      "createdAt": "2026-12-26T21:31:15.920Z",
-      "updatedAt": "2026-12-26T21:31:15.920Z",
-      "labels": [],
-      "assigned": false,
-      "assignees": [],
-      "comments": 0,
-      "author": "Joe Werhan",
-      "description": "### Summary\n\nWhen passing through an AMD GPU to a QEMU VM with a PCIe 6.0 root port, `amdgpu` fails to recognize the upstream PCIe speed and falls back to PCIe Gen 1 (`2.5 GT/s`).\n\n### Root Cause\n\nIn `drivers/gpu/drm/amd/amdgpu/amdgpu_device.c`, `amdgpu_device_get_pcie_info()` checks `platform_speed_cap` via an `if / else if`chain covering `PCIE_SPEED_32_0GT`. Because QEMU's `pcie-root-port` now advertises `64.0 GT/s`(`PCIE_SPEED_64_0GT`) by default, `platform_speed_cap` does not match any existing branch, and the fallback sets `CAIL_PCIE_LINK_SPEED_SUPPORT_GEN1`.\n\n## System information:\n\n- Ubuntu 26.04 LTS\n- Kernel version: `7.0.0-56-generic`\n- AMDGPU `3.64.0`\n- QEMU `11.2.0`\n- `amdgpu.pcie_gen_cap=0` (autodetect)\n\n### Workaround\n\nSet the `speed` property of the QEMU `pcie-root-port` associated with the passed-through GPU to `16`\n\neg:\n\n```\n[device \"qemu_pcie5\"]\ndriver = \"pcie-root-port\"\nspeed = \"16\"\n```",
-      "descriptionTruncated": false,
       "patchMatches": []
     },
     {
@@ -428,17 +604,7 @@
       "author": "Eric CIOLI",
       "description": "## Summary\n\nRepeated GPU hangs occur on the AMD Radeon 780M integrated GPU under 3D workloads. The graphics ring stops responding, followed by MES queue reset failures and a full GPU reset.\n\nThe issue is reproducible with both Northgard and the OCCT GPU 3D stress test.\n\n## Hardware configuration\n\n- CPU: AMD Ryzen 7 8700G\n- GPU: AMD Radeon 780M (RDNA 3 / Phoenix)\n- PCI device ID: 1002:15BF\n- Motherboard: MSI PRO B650M-P (MS-7E27)\n- BIOS: 1.J4, updated on December 26, 2026\n- RAM: 32 GB DDR5-6000\n- Monitor 1: 1920 × 1080, 144 Hz\n- Monitor 2: 2560 × 1440, 100 Hz\n\n## Software configuration\n\n- Distribution: CachyOS x86_64\n- LTS kernel: 6.18.69-1-cachyos-lts\n- Newer kernel branch also tested\n- Desktop: KDE Plasma 6.8.4\n- Display server: Wayland\n- Mesa: 26.3.3\n- Vulkan Radeon: 26.3.3\n- Previously confirmed linux-firmware-amdgpu version: 1:20261124-1\n\n## Previously recorded AMDGPU firmware versions\n\n| Component | Firmware version |\n|-----------|------------------|\n| ME | 0x00000067 |\n| PFP | 0x0000006f |\n| RLC | 0x0000008c |\n| MEC | 0x00000046 |\n| MES | 0x00000096 |\n| MES_KIQ | 0x00000113 |\n\n## Steps to reproduce\n\n1. Boot CachyOS using the Radeon 780M integrated GPU.\n2. Connect both monitors.\n3. Start the OCCT GPU 3D stress test or launch Northgard.\n4. Wait for the GPU hang.\n5. Inspect the kernel log.\n\nThe issue also occurs when both monitors are configured at 60 Hz.\n\n## Relevant kernel messages\n\n```text\namdgpu: ring gfx_0.0.0 timeout\namdgpu: Starting gfx_0.0.0 ring reset\namdgpu: MES ",
       "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        }
-      ]
+      "patchMatches": []
     },
     {
       "iid": 6365,
@@ -641,41 +807,6 @@
           ]
         }
       ]
-    },
-    {
-      "iid": 6264,
-      "title": "Lenovo Yoga 7 14AHP9 (83DK): s2idle records zero hardware sleep time on Linux 6.18.66",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6264",
-      "createdAt": "2026-12-07T07:40:34.376Z",
-      "updatedAt": "2026-12-25T09:06:37.347Z",
-      "labels": [
-        "Phoenix / Hawk Point",
-        "s0ix"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 9,
-      "author": "Stefan Krenn",
-      "description": "## Brief summary of the problem:\n\nClosing the lid on battery suspends the laptop in `s2idle`. I expect the platform to spend most of the suspend interval in hardware sleep. Instead, `amd_pmc` reports `Last suspend didn't reach deepest state`, and the hardware sleep counters remain at zero. I reproduced this in both a roughly 71-minute test and a roughly 5-minute test on Linux 6.18.66.\n\nIn the 71-minute test, battery energy dropped from 18.43 Wh to 15.71 Wh between measurements taken shortly before suspend and after resume. The kernel journal shows no full resume between lid close and lid open.\n\nWith PM debug logging enabled for the shorter test, the kernel logged 115 IRQ 9 wakeup messages and repeated ACPI embedded controller GPE activity around lid open. `last_hw_sleep` and `total_hw_sleep` were both zero. The log does not establish whether the EC activity prevented hardware sleep.\n\nI also observed missed hardware sleep on Linux 6.18.64 with wakeup disabled for the WACF2200 touchscreen.\n\n## Hardware description:\n\n- System: Lenovo Yoga 7 2-in-1 14AHP9 (83DK)\n- APU: AMD Ryzen 5 8640HS (Hawk Point, Zen 4)\n- Integrated GPU: AMD Radeon 760M\n- PCI root complex: Phoenix/Phoenix2 (1022:14e8)\n- UEFI BIOS: P9CN21WW\n- amd_s2idle report: pending\n\n## System information:\n\n- Distro name and version: Linux DS 2026 Update 21 (GNOME OS based)\n- Kernel version: `Linux 6.18.66 #1 SMP PREEMPT_DYNAMIC Thu Nov 10 15:00:00 UTC 2011 x86_64`\n- `/sys/power/mem_sleep`: `[s2idle]`\n\n## How to reproduce t",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6275,
-      "title": "[RX 6600] Display does not come back after unplugging and replugging HDMI cable from the graphics card kernel 7.3.6 (HDMI-A-1)",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6275",
-      "createdAt": "2026-12-09T12:55:49.322Z",
-      "updatedAt": "2026-12-24T22:27:14.276Z",
-      "labels": [
-        "6000 dGPU Series"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 18,
-      "author": "B K",
-      "description": "### Summary\n\nUnplugging the HDMI cable from the GPU side (`card1-HDMI-A-1`) and plugging it back in results in a permanent black screen / no signal. The system itself does not freeze—background services continue running and logging—but the display never reconnects, forcing a hard reboot.\n\n### System Information\n\n- **GPU:** AMD Radeon RX 6600\n- **CPU:** AMD Ryzen 5 5600\n- **Motherboard:** Gigabyte B450M S2H\n- **Monitor:** Samsung LC24RG50 (1920x1080 @ 144 Hz, connected via HDMI)\n- **OS:** Fedora Linux 44 (KDE Plasma Desktop Edition) x86_64\n- **Kernel:** `7.3.6-200.fc44.x86_64`\n- **Desktop Environment:** KDE Plasma 6.8.4 (KWin Wayland)\n\n### Steps to Reproduce\n\n1. Boot into KDE Plasma Wayland with a single monitor connected via HDMI (`card1-HDMI-A-1`).\n2. Unplug the HDMI cable from the GPU port on the PC.\n3. Plug the HDMI cable back into the same port.\n\n### Expected Behavior\n\nThe HDMI hotplug event is detected and the display output resumes automatically.\n\n### Actual Behavior\n\n- The monitor stays black / receives no signal after replugging.\n- Desktop shortcuts (e.g., `Ctrl+Alt+T`) stop responding because KWin remains stuck in a 0-output state.\n- The kernel and user services remain alive (verified via `journalctl -b -1` showing normal service logs a full minute after the disconnect).\n- No errors appear in `journalctl -b -1 -p 3` from `amdgpu`.\n\n### Relevant Logs (`journalctl -b -1`)\n\n```text\nDec 09 15:07:44 fedora plasmashell[1859]: requesting unexisting screen geometry 0\nDec 09 ",
-      "descriptionTruncated": true,
-      "patchMatches": []
     },
     {
       "iid": 5581,
@@ -1025,17 +1156,7 @@
       "author": "Antony John",
       "description": "## Brief summary of the problem:\n\nAn Xwayland gfx job hangs on `gfx_0.0.0`. The per-queue reset fails because MES does not answer `RESET`, MES then also fails `REMOVE_QUEUE`, and the driver falls back to a MODE1 reset with VRAM loss. The reset succeeds; Xwayland and its clients die, the Wayland compositor survives.\n\nIt has happened 9 times since 2026-11-09, on kernels 7.3.1 to 7.3.9 **and on 6.18.68 LTS**, so it is not specific to one kernel series. Eight of the nine name Xwayland as the hung process; one (hang 6) named UnrealEditor. At least seven of the nine happened while using Bambu Studio (an X11-only GTK/wxWidgets app, Flatpak, running under Xwayland), within 40 s to 2.5 min of starting it, and the ones where the action is known were **file imports** (STL drag-and-drop from a file manager, and importing STEP files). Bambu Studio's own GL context submits very little; the hanging work is Xwayland's (glamor, radeonsi).\n\nLoad at the hangs is light: about 50-90 W of a 265 W limit, junction 45-50 °C, VRAM about 10 % used.\n\n## Hardware description:\n\n- CPU: AMD Ryzen 9 5900X\n- GPU: Sapphire PULSE Radeon RX 7900 XT, PCI 1002:744C, subsystem 1DA2:471E (Navi 31, GC 11.0.0), water-cooled; power limit 265 W (stock)\n- System Memory: 32 GB RAM\n- Display(s): Alienware OLED\n- Type of Display Connection: DP\n\n## System information:\n\n- VBIOS: 113-D70401XT-P09, 022.001.002.010.000001 (2022/11/29)\n- Distribution: CachyOS (Arch based)\n- Kernel: linux-cachyos 7.3.9-1 (also seen on 7.3.1-7.3.8 ",
       "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        }
-      ]
+      "patchMatches": []
     },
     {
       "iid": 6338,
@@ -1143,15 +1264,6 @@
             "compute",
             "reset"
           ]
-        },
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
         }
       ]
     },
@@ -1189,17 +1301,7 @@
       "author": "Hoi Liu",
       "description": "## Brief summary of the problem:\n\nOn a Gigabyte BRIX GB-BER7(HS)-5700 with Ryzen 7 5700U and integrated Lucienne graphics, amdgpu repeatedly reports `ring gfx timeout` during ordinary KDE Plasma Wayland desktop use. Ring reset often fails, then a MODE2 GPU reset runs. After recovery KWin reports the GPU wedged, and apps such as mpv, Chrome, Cursor, and System Settings crash. Some boots end in a hard freeze/reboot with no clean shutdown; the last kernel lines are often mid GPU reset.\n\nThis is frequent and reproducible. It happens with `kwin_wayland`, `plasmashell`, Chrome, and especially mpv. It is not limited to 4K: after switching HDMI from 3840x2160@60 to 1920x1080@60, hangs continued. On kernel 7.0.0-44 one boot had 148 gfx timeouts and 73 GPU resets. On kernel 7.0.0-38 the current boot ran about 61 minutes with no timeout, then the same reset loop started after mpv playback.\n\nKWin logs: `Pageflip timed out! This is a bug in the amdgpu kernel driver` and asks to report here.\n\n## Hardware description:\n- CPU: AMD Ryzen 7 5700U with Radeon Graphics\n- GPU: `04:00.0 VGA compatible controller [0300]: Advanced Micro Devices, Inc. [AMD/ATI] Lucienne [1002:164c] (rev c1)` subsystem `[1002:0123]`, driver amdgpu\n- System Memory: 29 GiB\n- Display(s): HDMI monitor, currently 1920x1080@60; also reproduced at 3840x2160@60\n- Type of Display Connection: HDMI\n- System: GIGABYTE GB-BER7(HS)-5700, BIOS F11 2022-06-02\n- No discrete GPU\n\n## System information:\n- Distro name and Version: KDE neo",
       "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        }
-      ]
+      "patchMatches": []
     },
     {
       "iid": 6328,
@@ -1306,15 +1408,6 @@
           "shared": [
             "reset",
             "during"
-          ]
-        },
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
           ]
         }
       ]
@@ -1613,17 +1706,7 @@
       "author": "Angel Abella",
       "description": "### Brief summary\n\nRepeated gfx ring hangs on an RX 7900 XT while playing Path of Exile 2 (Proton, native Vulkan renderer). 23 hangs between 2026-12-13 and 2026-12-18, all attributed to the game process (`Main`, threads `HIGH1..HIGH6`/`Main`). Some recover through the ring reset. Many do not: `MES failed to respond to msg=RESET` → `Ring gfx_0.0.0 reset failed` → MODE1 reset → `VRAM is lost due to GPU reset!`. After that, every GL/Vulkan client aborts with \"The CS has cancelled because the context is lost\" (Xwayland, the Wayland compositor and the desktop portal), so the whole session dies.\n\nThis looks like #5711 but is **not** the same firmware: the GC 11.0.0 blobs loaded here are byte-identical to the revision before 59ab5359 (d1363e89, May 2026), which is also what 20261124 ships. See \"Firmware\" below.\n\nUnlike #5711 and similar reports, there is **no** `Illegal opcode in command stream` and **no** real VM page fault. The devcoredump shows `[gfxhub] Page fault observed` with address `0x0` and protection fault status `0x0`.\n\n### Hardware\n\n- GPU: XFX Radeon RX 7900 XT 20 GB, Navi 31 \\[1002:744c\\] rev cc, VBIOS 113-31TESHBS1-L02 (022.001.002.024.000001)\n- No overclock or undervolt: default `ppfeaturemask` (0xfff7bfff), `power_dpm_force_performance_level=auto`, no LACT/CoreCtrl\n- CPU: AMD Ryzen 7 7700X (its iGPU is also present at 13:00.0)\n- Displays: 2 monitors, 3840x1600 primary with VRR\n\n### Software\n\n- Distro: Arch Linux (Omarchy), Hyprland 0.57.2 (Wayland), game window thro",
       "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        }
-      ]
+      "patchMatches": []
     },
     {
       "iid": 6318,
@@ -1683,15 +1766,6 @@
           "shared": [
             "reset",
             "crtc"
-          ]
-        },
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
           ]
         }
       ]
@@ -1885,17 +1959,7 @@
       "author": "Ondřej Dedek",
       "description": "## Brief summary of the problem\n\nAfter a `gfx_0.0.0` timeout, all four of my screens went black. I could still reach the laptop remotely via an AI agent running on it. I expected the desktop to return when the MODE2 reset succeeded. Instead, **21 minutes 52 seconds** elapsed between these two reset messages.\n\n```text\n[48332.692035] kernel: amdgpu 0000:65:00.0: GPU reset succeeded, trying to resume\n[48343.139035] kernel: amdgpu 0000:65:00.0: [drm] *ERROR* wait_for_completion_timeout timeout!\n...\n[49643.619039] kernel: amdgpu 0000:65:00.0: [drm] *ERROR* wait_for_completion_timeout timeout!\n[49644.771028] kernel: amdgpu 0000:65:00.0: GPU reset(1) succeeded!\n```\n\nThere were 128 such timeouts, about 10 seconds apart. Two traces of the reset worker show it waiting in `amdgpu_dm_process_dmub_aux_transfer_sync()` under `link_blank_all_dp_displays()`.\n\nBoth Thunderbolt DP tunnels dropped before I touched any cables. Several minutes later I unplugged both DP monitors, leaving the dock connected. The internal panel and HDMI came back when the reset finished. Reconnecting the monitors left DP-5 and DP-6 disconnected with no EDID until I suspended and resumed the laptop.\n\n## Hardware description\n\n- Acer Nitro AN16-41, BIOS 1.11, Ryzen 7 7840HS, 64 GiB RAM\n- Radeon 780M (Phoenix, `1002:15bf` rev c2) driving the 2560×1600 165 Hz eDP panel and two MSI MP242A monitors via separate DP ports on an i-tec TB4DUALDPDOCKPDPRO USB4 dock (NVM 43.1)\n- RTX 4070 Laptop (`10de:2860`) driving a third MSI ",
       "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH 2/2] drm/amdgpu: force complete fences of rings that are not ready on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-2-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:54Z",
-          "shared": [
-            "reset",
-            "complete"
-          ]
-        }
-      ]
+      "patchMatches": []
     },
     {
       "iid": 4897,
@@ -2058,16 +2122,6 @@
       "descriptionTruncated": true,
       "patchMatches": [
         {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset",
-            "suspend"
-          ]
-        },
-        {
           "subject": "[PATCH] drm/amdgpu: allow VCE suspend during GPU reset",
           "url": "https://lore.kernel.org/amd-gfx/TY3PR01MB112119E102EA64E364B481D18FD26A@TY3PR01MB11211.jpnprd01.prod.outlook.com/",
           "date": "2026-12-25T09:34:18Z",
@@ -2083,6 +2137,15 @@
           "shared": [
             "compute",
             "timeout"
+          ]
+        },
+        {
+          "subject": "[PATCH v4] drm/amdgpu: escalate if shader stays busy after a compute pipe reset",
+          "url": "https://lore.kernel.org/amd-gfx/20261228-fix3-staging-v4-1-ae207a570009@proton.me/",
+          "date": "2026-12-28T04:10:03Z",
+          "shared": [
+            "compute",
+            "reset"
           ]
         }
       ]
@@ -2670,23 +2733,6 @@
       "patchMatches": []
     },
     {
-      "iid": 6281,
-      "title": "[Navi 23 / RX 6600M] DMCUB error, then flip_done timed out: full desktop freeze while gaming (kernel 7.3.x)",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6281",
-      "createdAt": "2026-12-10T21:17:19.017Z",
-      "updatedAt": "2026-12-12T16:55:17.019Z",
-      "labels": [
-        "6000 dGPU Series"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 1,
-      "author": "Thiago Falcao",
-      "description": "### Description\n\nWhile a Direct3D 11 game runs under Proton, the whole desktop freezes (mouse cursor included), the screen goes black, and the system never recovers. Only a hard reboot works. No GPU ring timeout or GPU reset is logged. The kernel log shows the same sequence every time:\n\n```\namdgpu 0000:03:00.0: [drm] *ERROR* dc_dmub_srv_log_diagnostic_data: DMCUB error - collecting diagnostic data\namdgpu 0000:03:00.0: [drm] *ERROR* dc_dmub_srv_log_diagnostic_data: DMCUB error - collecting diagnostic data\namdgpu 0000:03:00.0: Failed to enable gfxoff!   (sometimes \"Failed to disable gfxoff!\")\namdgpu 0000:03:00.0: [drm] *ERROR* [CRTC:436:crtc-0] flip_done timed out\n```\n\n### Occurrences\n\n- 26 Nov 2026, 21:38 and 21:44: kernel 7.3.4-200.fc44\n- 9 Dec 2026, 21:01, 21:04 and 21:36: kernel 7.3.6-200.fc44\n- 10 Dec 2026, 21:44: kernel 7.3.8-200.fc44 (full log attached)\n\nThese errors don't appear in the kernel logs before 26 Nov 2026 (kernels up to 7.2.15 and 7.3.3). The game's full release (10 Nov) falls in the same period, so this is not a confirmed regression range.\n\n### Hardware\n\n- GPU: AMD Radeon RX 6600M (Navi 23), PCI 0000:03:00.0, in a Minisforum HX90G mini-PC\n- CPU: AMD Ryzen 9 5900HX; its integrated GPU (Cezanne) has no display attached\n- Display: one monitor on DisplayPort from the RX 6600M (card1-DP-1): 2560x1440 at 59.95 Hz, 8 bpc, no VRR or HDR\n\n### Software\n\n- Fedora 44, KDE Plasma 6.8.4 on Wayland; the game runs through Xwayland\n- Mesa 26.2.7 (RADV)\n- amd-gpu-firmware 202",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
       "iid": 6100,
       "title": "[gfx1201/R9700] Idle SMU DisallowGfxOff acknowledgement stall, SDMA1 timeout, then CPU soft lockup in VCN reset recovery",
       "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6100",
@@ -2731,17 +2777,7 @@
       "author": "Darkstring",
       "description": "My Specs:\n\n* CachyOS 7.4.0-rc5-2\n* KDE 6.8.4 Wayland\n* RX 6800 i5-10400\n* 2 Monitor setup\n* Timeline: 2 weeks since first spotting\n\nSymptoms for my semi-reproducable crash:\n\nGaming with steam and or discord on my second monitor.\n\nHave had many temporary full DE black screens (preceeded or at the same time as an app crash) followed shortly by full DE/system freeze, needing a full restart to recover. These crashes have only happened while I am in a game (only steam games so far) as well as having either discord or steam on my second monitor.\n\nused journalctl to realize all my crashes mention steam/discord being an issue and have not had a crash when nothing is open/running on second monitor\n\n```\nDec 11 21:02:04 dack-cache kernel: amdgpu 0000:03:00.0: ring gfx_0.0.0 timeout, signaled seq=25205871, emitted seq=25205873\nDec 11 21:02:04 dack-cache kernel: amdgpu 0000:03:00.0:  Process GameThread pid 76646 thread vkd3d_queue pid 76701\nDec 11 21:02:04 dack-cache kernel: amdgpu 0000:03:00.0: Starting gfx_0.0.0 ring reset\nDec 11 21:02:04 dack-cache kernel: amdgpu 0000:03:00.0: Ring gfx_0.0.0 reset failed\nDec 11 21:02:05 dack-cache kwin_wayland[2332]: Pageflip timed out! This is a bug in the amdgpu kernel driver\nDec 11 21:02:05 dack-cache kwin_wayland[2332]: Please report this at https://gitlab.freedesktop.org/drm/amd/-/issues\nDec 11 21:02:05 dack-cache kwin_wayland[2332]: With the output of 'sudo dmesg' and 'journalctl --user-unit plasma-kwin_wayland --boot 0'\nDec 11 21:02:05 dack-cach",
       "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        }
-      ]
+      "patchMatches": []
     },
     {
       "iid": 6254,
@@ -2774,183 +2810,201 @@
       "description": "## Brief description\n\nSame hardware as #6283: ThinkPad T14s Gen 4 AMD (Phoenix, DCN 3.1.4), Lenovo ThinkPad Thunderbolt 4 Dock, WAM VXD-P49SUW 5120x1440 on one dock DisplayPort port, Dell U2518D 2560x1440 on the other. Firmware and software versions are as listed in Issue 1. Kernels tested: 6.18.67-1-cachyos-lts and 7.3.8-1-cachyos (CachyOS distribution kernels). On Windows, both monitors work on these ports.\n\nThere are three separate problems.\n\n### 1. Dell monitor not enumerated (connector never appears)\n\nOn many boots and hotplugs, MST enumeration logs:\n\n```\n[drm] DM_MST: starting TM on aconnector: … [id: 150]\n[drm] DM_MST: DP14, 4-lane link detected\namdgpu 0000:c3:00.0: [drm] *ERROR* failed to lookup MSTB with lct 2, rad 00\namdgpu 0000:c3:00.0: [drm] *ERROR* failed to lookup MSTB with lct 2, rad 00\namdgpu 0000:c3:00.0: [drm] *ERROR* Sending link address failed with -5\n[drm] Synaptics Cascaded MST hub\n[drm] Downstream port present 1, type 0\n```\n\nWith the Dell on the dock's DP port, when this sequence appears only the ultrawide gets a connector. The Dell (on the dock's DP port) never shows up, and replugging the Dell's cable doesn't bring it back. When enumeration succeeds, \"Synaptics Cascaded MST hub / Downstream port present 1, type 0\" is logged twice and both connectors appear. `Sending link address failed with -5` on its own, without the lookup errors, also appears on successful enumerations.\n\nFrequency in my logs (topology manager starts that hit the lookup errors):\n\n- ",
       "descriptionTruncated": true,
       "patchMatches": []
-    },
-    {
-      "iid": 6134,
-      "title": "[Regression] RX 7600 defaults to limited RGB range (washed-out blacks) over HDMI at early boot",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6134",
-      "createdAt": "2026-11-14T03:07:36.390Z",
-      "updatedAt": "2026-12-11T07:32:11.217Z",
-      "labels": [
-        "7000 dGPU series",
-        "DC",
-        "bisected"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 13,
-      "author": "Potomac",
-      "description": "### Brief summary of the problem\n\nStarting with Linux kernel 7.3.4, my AMD Radeon RX 7600 outputs washed-out blacks (greyish blacks, indicating limited RGB range 16-235) over HDMI (`HDMI-A-1`) immediately at early KMS boot, prior to any display manager or Wayland compositor loading.\n\n### Hardware & Software Environment\n\n- **Distribution:** Arch Linux (up to date)\n- **Kernel version:** 7.3.4 (Regression; previous kernels / LTS work properly)\n- **GPU:** AMD Radeon RX 7600 (RDNA 3 / Navi 33)\n- **Connection:** HDMI (`HDMI-A-1`)\n- **Monitor:** Iiyama ProLite X2483/X2481 (1920x1080 @ 60Hz, EDID 1.3 with CTA-861 extension block)\n- **Desktop Environment:** KDE Plasma (Wayland) / Plasma Login Manager\n\n### Steps to reproduce\n\n1. Boot Linux kernel 7.3.4 with `amdgpu` enabled (early KMS).\n2. Observe the TTY console and login screen on the HDMI monitor before any user session overrides DRM properties.\n\n### Expected result\n\n`amdgpu` should negotiate and output Full RGB range (0-255) by default on a standard PC monitor over HDMI, producing deep blacks from early boot.\n\n### Actual result\n\nBlack levels appear washed out (dark grey) right from kernel mode-setting initialization at boot.\n\n### Workarounds & Diagnostic Findings\n\n1. **Compositor Override:** Manually changing the \"RGB Range\" property from \"Automatic\" to \"Full\" inside KDE Plasma Display Settings immediately fixes the blacks once the desktop session starts.\n2. **EDID Override (CTA-861 behavior):**\n   - Clearing only the `YCbCr 4:4:4`",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6049,
-      "title": "amdgpu/DP MST: payload start slot leaks after HPD-loss topology teardown",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6049",
-      "createdAt": "2026-10-28T11:37:38.200Z",
-      "updatedAt": "2026-12-10T20:20:50.749Z",
-      "labels": [
-        "DC",
-        "MST",
-        "Strix / Kraken"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 1,
-      "author": "Furkan Kara",
-      "description": "# amdgpu/DP MST: payload start slot leaks after HPD-loss topology teardown, hub is given PAYLOAD_ALLOCATE_START_TIME_SLOT \\> 63, daisy-chained monitors stay black and re-train every 15 s (DCN 3.5, Krackan)\n\n[full_drm_debug_capture.log](/uploads/19f5365b624db904074d4b3d96958ebc/full_drm_debug_capture.log)\n\n# \n\n[mst_start_stop_all_boot.log](/uploads/9e1e49adc889f53f4c8445ecc3007ee5/mst_start_stop_all_boot.log)\n\n# \n\n[one_cycle_drm_debug_0x116_trimmed.log](/uploads/14ccce8d3f39097b4c65d28b7533bd0b/one_cycle_drm_debug_0x116_trimmed.log)\n\n# \n\n[replug_warnings_12-06.log](/uploads/e2ccfdad3e2a0f4550a79d177df0a329/replug_warnings_12-06.log)\n\n## Summary\n\nWith a USB-C DisplayPort MST daisy chain (Philips 27B2U4601 hub → Philips 27M1N3200ZA), both external monitors go black and the MST topology is torn down and rebuilt on a fixed cycle (14.98 s up, 3.57 s down), indefinitely. The link itself is healthy (HBR3 x2 trains every time, DRM's bandwidth check passes, both sinks enumerate). The failure is in the payload table the source writes to the hub: with `drm.debug=0x116` the DPCD `PAYLOAD_ALLOCATE_SET` (0x1c0) writes are\n\n```\n0x001c0 AUX <- (ret=  3) 01 69 12     # VCPI 1, start slot 0x69 = 105, 18 slots\n0x001c0 AUX <- (ret=  3) 02 7b 1d     # VCPI 2, start slot 0x7b = 123, 29 slots\n```\n\nStart slots 105 and 123 are outside the 1..63 range of the MTP. The hub masks them to 6 bits (41 and 59), 59 + 29 overflows the table, and the resulting layout does not match the source's own stream encode",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6280,
-      "title": "amdgpu gfx1201 (RX 9070 XT): userspace HIP page faults escalate to an unrecoverable GPU hang — gfx ring reset fails, full GPU reset cannot evict KFD queues, hard reset required",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6280",
-      "createdAt": "2026-12-10T19:47:08.066Z",
-      "updatedAt": "2026-12-10T19:47:42.245Z",
-      "labels": [
-        "9000 dGPU series",
-        "amdkfd"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 0,
-      "author": "TaxMachine",
-      "description": "## Brief summary of the problem\n\nA userspace HIP (ROCm) compute kernel repeatedly read unmapped GPU virtual addresses — a bug in my program, a garbage pointer dereferenced by every block of a large grid. The per-process fault containment worked as designed on the first two of three runs of the same program: the KFD delivered the faults, the ROCm runtime reported `Memory access fault by GPU node-1 ... Page not present` and killed the process, and the desktop plus everything else kept running.\n\nOn the third run, the same fault storm escalated 33 seconds later into an unrecoverable whole-GPU hang:\n\n1. `ring gfx_0.0.0 timeout, signaled seq=226676199, emitted seq=226676202` — blamed on an unrelated desktop process (`firefox-bin`), i.e. later-submitted work never completed\n2. `Starting gfx_0.0.0 ring reset` → `Ring gfx_0.0.0 reset failed`\n3. `GPU reset begin!` → `Failed to evict queue 3`, `Failed to evict queue 6`, `Failed to suspend process pid 3120178`, `Failed to suspend process pid 3082851`, `remove_all_kfd_queues_mes: Failed to remove queue 2 for dev 22577`\n\nThe kernel log ends there, mid-recovery. The display was dead, the machine was unresponsive, and it had to be hard reset. A userspace GPU fault should never escalate to that.\n\nFrequency: intermittent, not one-time. Three runs of the identical faulting program in the same session: two fully contained, the third fatal (the escalation). That points at a race in the reset / KFD queue-eviction path rather than a deterministic f",
-      "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH v4] drm/amdgpu: escalate if shader stays busy after a compute pipe reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261228-fix3-staging-v4-1-ae207a570009@proton.me/",
-          "date": "2026-12-28T04:10:03Z",
-          "shared": [
-            "escalate",
-            "reset"
-          ]
-        },
-        {
-          "subject": "[PATCH 1/2] drm/amdgpu: realign the MES and KIQ ring fences after IP suspend on reset",
-          "url": "https://lore.kernel.org/amd-gfx/20261225065622.1849549-1-Jesse.Zhang@amd.com/",
-          "date": "2026-12-25T06:56:48Z",
-          "shared": [
-            "ring",
-            "reset"
-          ]
-        }
-      ]
-    },
-    {
-      "iid": 6132,
-      "title": "amdgpu: no AUX backlight writes on eDP panel ATNA40HQ02-0, works on 7.2.13, fails on 7.3.3 and 7.3.4",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6132",
-      "createdAt": "2026-11-13T22:58:55.101Z",
-      "updatedAt": "2026-12-10T19:02:38.983Z",
-      "labels": [
-        "DC",
-        "Strix / Kraken"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 2,
-      "author": "Martin Schaaf",
-      "description": "## Hardware\n\n- ThinkPad P14s Gen 6 AMD (21QL006JGE), BIOS R2XET42W 1.22\n- Ryzen AI 7 PRO 350, Radeon 860M (DCN 3.5)\n- eDP panel LEN / ATNA40HQ02-0 (Samsung AMOLED)\n- `/sys/class/backlight/amdgpu_bl1`, `max_brightness` 496000, scale `non-linear`\n- `/dev/drm_dp_aux0` is `card1-eDP-1`\n- panel_type = OLED (kernel agrees it is OLED), adaptive backlight modulation = sysfs, eDP-1 2880x1800 @120 Hz, amdgpu 3.64.0. Added to Hardware; clipboard refreshed.\n\n## Issue\n\nThe panel does not react to brightness changes on 7.3.3 and 7.3.4. It reacts on 7.2.13. All three are self-built kernels with the same config. `actual_brightness` echoes the written value on 7.3, so sysfs shows no error.\n\nTest: write 400000, 100000 and 496000 to `brightness`, then read the DPCD registers.\n\nOn 7.3.3 and 7.3.4:\n\n- `DP_SOURCE_BACKLIGHT_LEVEL` `0x320`-`0x323` stay `00 00 00 00`\n- `DP_SOURCE_BACKLIGHT_CONTROL` `0x32E` and `DP_SOURCE_BACKLIGHT_ENABLE` `0x32F` stay `00`\n- `DP_EDP_PANEL_TARGET_LUMINANCE_VALUE` `0x734`-`0x736` stay `f0 49 02` (150000 millinits, the panel default)\n\nOn 7.2.13 the same test moves `0x320`-`0x323` with every write (`40 13 03 00` = 201536 at `brightness` 248000, `79 6b 01 00` = 92953 after 150000). `0x32E` and `0x32F` read `01`.\n\nThe driver sends no AUX brightness on 7.3.\n\nPanel capability registers: `DP_SOURCE_SINK_CAP` `0x317` = `97`, `DP_EDP_GENERAL_CAP_1` `0x701` = `9b`, `DP_EDP_BACKLIGHT_ADJUSTMENT_CAP` `0x702` = `86`, `DP_EDP_GENERAL_CAP_2` `0x703` = `f4`. `0x702` bit 0 is clear, so",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 5418,
-      "title": "drm/amd/display: regression bisected to a1fc7bf6677e causes constant dm_handle_vmin_vmax_update at idle on Navi 31 - 7900 XTX (high CPU usage on idle, +10W)",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/5418",
-      "createdAt": "2026-06-24T02:02:52.814Z",
-      "updatedAt": "2026-12-10T14:15:13.293Z",
-      "labels": [
-        "7000 dGPU series",
-        "DC",
-        "bisected",
-        "page flip timeout"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 13,
-      "author": "clapbr",
-      "description": "## Brief summary of the problem:\nCommit [a1fc7bf6677e](https://github.com/torvalds/linux/commit/a1fc7bf6677e) restores a 5-second vblank off-delay for NV3x+ dGPUs. On my 7900 XTX, this appears to prevent the vblank path from quiescing at idle on my system, repeatedly queueing dm_handle_vmin_vmax_update at display refresh cadence (~16ms and a 2% of a core at 60hz, ~5ms and 5% of a core at 180hz). Reverting the commit restores the prior two-frame off-delay and eliminates the idle-power regression. Older kernels also unaffected.\n\nOn my 7950x this means constant 5% usage of the SMT core/thread 16, the CPU currently handling the AMDGPU IRQs according to /proc/interrupts. It's enough for the CPU never go to lower power states and a constant +10watts delta.\n\nSeems this is part of a recent workaround/fix related to this 2y old issue, so likely related: https://gitlab.freedesktop.org/drm/amd/-/work_items/3787\nhttps://github.com/torvalds/linux/commit/9b47278cec98e9894adf39229e91aaf4ab9140c5\n\n## System information:\n```\nKernel: 7.1.1-2-cachyos arch: x86_64 bits: 64\nDesktop: KDE Plasma v: 6.7.1 Distro: CachyOS\nMachine:\nType: Desktop Mobo: ASRock model: X670E Taichi\nFirmware: UEFI vendor: American Megatrends LLC. v: 3.50 date: 09/18/2025\nCPU:\nInfo: 16-core AMD Ryzen 9 7950X [MT MCP] speed (MHz): avg: 4845\nmin/max: 425/5883\nGraphics:\nDevice-1: Advanced Micro Devices [AMD/ATI] Navi 31 [Radeon RX 7900 XT/7900\nXTX/7900 GRE/7900M] driver: amdgpu v: kernel\nresolution: 2560x1440~180Hz\nAPI: OpenGL",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6237,
-      "title": "Raphael iGPU (GC 10.3.6) hangs within seconds of any 3D load; stable only with DPM forced high + GFXOFF disabled",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6237",
-      "createdAt": "2026-12-03T01:55:04.752Z",
-      "updatedAt": "2026-12-10T13:58:45.221Z",
-      "labels": [
-        "Raphael / Granite Ridge"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 6,
-      "author": "Butch Marshall",
-      "description": "## Brief summary\n\nThe integrated Radeon (Raphael, `1002:164e` rev `c1`) on a Ryzen 9 7950X hangs the GFX ring a few seconds after any 3D work starts. Ring reset fails, a full GPU reset follows, and the process is killed. Under GDM/GNOME Wayland this produces an endless greeter crash loop roughly every 7–10 s.\n\nIt reproduces with a trivial client (`kmscube`) on the **normal** gfx queue (`gfx_0.0.0`), not only with mutter's high-priority context (`gfx_0.1.0`). The display engine works normally: the text console on the same outputs is fine.\n\n**The GPU is stable only when both of these are applied together:**\n\n- `power_dpm_force_performance_level = high`\n- GFXOFF disabled (`amdgpu.ppfeaturemask=0xfffd7fff`)\n\nEither one alone does **not** prevent the hang. That points to a fault in DPM/GFXOFF state transitions rather than in rendering itself.\n\n## Hardware\n\n- CPU: AMD Ryzen 9 7950X\n- GPU (affected): Raphael iGPU, `0000:17:00.0`, `1002:164e` rev `c1`, subsystem \\[FILL IN\\]\n- Other GPU: NVIDIA RTX 4090 (`0000:01:00.0`), proprietary 580.178.04. Not driving any display during testing\n- Motherboard: ASRock X670E Steel Legend\n- BIOS: 3.50 (AGESA ComboAM5 1.2.0.3g). Also reproduced on 1.18 and 1.28\n- Memory: 2 × 32 GB DDR5 ECC UDIMM, ECC active, EXPO off, CE/UE counts 0\n- iGPU primary: yes (`boot_vga` = 1)\n\n## Displays\n\n- Two 2560×1440 monitors on `HDMI-A-1` and `DP-1`, through a KVM switch (HDMI via an active HDMI→DP adapter)\n- Reproduces with either output alone (the other forced off vi",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6043,
-      "title": "Navi 31 (RX 7900 XTX): gfx ring timeout - \"Illegal opcode in command stream\"",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6043",
-      "createdAt": "2026-10-27T01:17:04.746Z",
-      "updatedAt": "2026-12-10T03:55:56.787Z",
-      "labels": [
-        "7000 dGPU series"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 12,
-      "author": "Patrick W",
-      "description": "### Brief summary\n\nDuring normal gameplay, the gfx ring times out and the CP reports `Illegal opcode in command stream`. The ring reset through MES fails (`MES failed to respond to msg=RESET`, `CPFW hasn't support pipe reset yet`), so the driver falls back to a MODE1 reset with VRAM lost. The reset succeeds and the system stays up. The game dies, and so does plasmashell. KWin survives.\n\nThe same signature has shown up in several other titles since early October. Both D3D11 (DXVK) and D3D12 (vkd3d-proton) graphics api titles, and across two kernels and two Mesa versions. This latest one is the cleanest: no overclock or undervolt applied, the newest kernel and Mesa main. I can't trigger it on demand; it seems like it happens roughly once every few days of gaming.\n\nThis looks like the same problem as #5884, which its reporter closed (and which was pointed at #5711). Here it happens with no ROCm/KFD workload at all, on newer kernel, firmware and Mesa than in #5884. I also get the traceless hard freezes they described there\n\n### Hardware\n\n- GPU: ASRock RX 7900 XTX Taichi (1002:744C, subsystem 1849:5302)\n- VBIOS: 113-D70201-810008, 022.001.002.031.000001 (2023/07/26)\n- CPU: Ryzen 7 9800X3D (**iGPU disabled via BIOS**)\n- Board: ASUS TUF GAMING X870-PLUS WIFI, BIOS 1681\n- RAM: 2×16 GB DDR5 at JEDEC 4800 (EXPO off)\n- PSU: Corsair RM1000e (brand new unit; the hang also happened on the previous PSU which was EVGA Supernova P6 1000W)\n- Displays: two DisplayPort monitors\n\n### My OS\n\n- Dis",
-      "descriptionTruncated": true,
-      "patchMatches": []
-    },
-    {
-      "iid": 6274,
-      "title": "[Navi 33] PCIe Completer Abort when accessing GCVM_CONTEXT0_CNTL during BOCO runtime suspend",
-      "url": "https://gitlab.freedesktop.org/drm/amd/-/work_items/6274",
-      "createdAt": "2026-12-09T02:58:22.620Z",
-      "updatedAt": "2026-12-09T20:17:14.276Z",
-      "labels": [
-        "7000 dGPU series"
-      ],
-      "assigned": false,
-      "assignees": [],
-      "comments": 2,
-      "author": "Amin Chaloukh El Mohammadi",
-      "description": "## Summary\n\nA reproducible PCIe Completer Abort occurs on an AMD Radeon RX 7600S (Navi 33) during BOCO runtime suspend.\n\nUsing ftrace and kernel source analysis, I traced the error to a register read performed by `amdgpu_gmc_set_vm_fault_masks()` during GMC 11 suspension.\n\nThe same register access returns `0xffffffff` on both Linux 7.3.7 and Linux 6.18.67 LTS, although only Linux 7.3.7 reports the PCIe error through AER.\n\n## System information\n\n| Component | Details |\n|-----------|---------|\n| Laptop | ASUS TUF Gaming A16 FA617NS |\n| CPU | AMD Ryzen 7 7735HS |\n| Integrated GPU | AMD Radeon 680M |\n| Discrete GPU | AMD Radeon RX 7600S (Navi 33) |\n| PCI device ID | 1002:7480 |\n| PCI subsystem ID | 1043:231d |\n| PCI address | 0000:03:00.0 |\n| BIOS version | 419 |\n| Distribution | Arch Linux |\n| Main kernel | 7.3.7-arch1-1 |\n| LTS kernel | 6.18.67-1-lts |\n| AMDGPU firmware package | 20261124-1 |\n| Runtime PM mode | BOCO |\n\n## Steps to reproduce\n\n1. Boot Linux 7.3.7 with AMDGPU runtime PM enabled.\n2. Wait until the discrete GPU is runtime suspended.\n3. Wake the GPU by querying its PCI configuration:\n\n`sudo lspci -vv -s 03:00.0 > /dev/null`\n\n4. Wait approximately 15 seconds for the GPU to suspend again.\n5. Inspect the kernel log:\n\n`sudo journalctl -k -b --no-pager | grep -Ei 'AER|CmpltAbrt'`\n\nThe error is reproducible across multiple runtime suspend cycles.\n\n## Expected behaviour\n\nThe GPU should complete runtime suspend without failed MMIO accesses or PCIe Completer Abort errors.\n\n#",
-      "descriptionTruncated": true,
-      "patchMatches": [
-        {
-          "subject": "[PATCH] drm/amdgpu: allow VCE suspend during GPU reset",
-          "url": "https://lore.kernel.org/amd-gfx/TY3PR01MB112119E102EA64E364B481D18FD26A@TY3PR01MB11211.jpnprd01.prod.outlook.com/",
-          "date": "2026-12-25T09:34:18Z",
-          "shared": [
-            "during",
-            "suspend"
-          ]
-        }
-      ]
     }
   ],
   "patches": [
+    {
+      "subject": "[PATCH] drm/radeon: look up the bo_va again in radeon_gem_va_update_vm()",
+      "url": "https://lore.kernel.org/amd-gfx/20261229-p-12-v1-1-08faac2baebf@akamai.com/",
+      "date": "2026-12-29T12:55:40Z",
+      "author": "Shahak Morag via B4 Relay"
+    },
+    {
+      "subject": "[PATCH] drm/radeon: fix UVD decode target min size calculation",
+      "url": "https://lore.kernel.org/amd-gfx/20261229-p-11-v1-1-4ef91dc872b5@akamai.com/",
+      "date": "2026-12-29T12:55:13Z",
+      "author": "Shahak Morag via B4 Relay"
+    },
+    {
+      "subject": "[PATCH] drm/radeon: check VCE image size in create and encode commands",
+      "url": "https://lore.kernel.org/amd-gfx/20261229-p-10-v1-1-7e1cc1ebd3e6@akamai.com/",
+      "date": "2026-12-29T12:54:30Z",
+      "author": "Shahak Morag via B4 Relay"
+    },
+    {
+      "subject": "[PATCH v2 2/2] drm/amdgpu: don't set the valid bit for doorbell PTEs",
+      "url": "https://lore.kernel.org/amd-gfx/20261229124042.63203-3-gyula.sbk@gmail.com/",
+      "date": "2026-12-29T12:42:52Z",
+      "author": "Gyula Sebok"
+    },
+    {
+      "subject": "[PATCH v2 1/2] drm/amdgpu: don't set the valid bit for GDS/GWS/OA PTEs",
+      "url": "https://lore.kernel.org/amd-gfx/20261229124042.63203-2-gyula.sbk@gmail.com/",
+      "date": "2026-12-29T12:42:42Z",
+      "author": "Gyula Sebok"
+    },
+    {
+      "subject": "[PATCH v2 0/2] drm/amdgpu: fix PTEs for GDS/GWS/OA and doorbell BOs",
+      "url": "https://lore.kernel.org/amd-gfx/20261229124042.63203-1-gyula.sbk@gmail.com/",
+      "date": "2026-12-29T12:42:20Z",
+      "author": "Gyula Sebok"
+    },
+    {
+      "subject": "[PATCH v2 10/10] drm/sched: Replace the SPSC queue with a list and a spinlock",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-11-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:43:10Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 04/10] drm/sched: Clamp priority againsts all provided schedulers",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-5-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:43:05Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 08/10] drm/amdgpu: Track entity initialization status in the driver",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-9-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:59Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 05/10] drm/sched: Ignore stopped entity attempt to change its run-queue",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-6-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:58Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 09/10] drm/amdgpu: Rework the amdgpu_job_stop_all_jobs_on_sched() hack",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-10-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:58Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 06/10] drm/sched: Remove the single scheduler special case",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-7-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:58Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 02/10] drm/sched: Mark drm_sched_entity_init() as __must_check",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-3-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:57Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 07/10] drm/sched: Address the fence_seq fixme",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-8-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:57Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 03/10] drm/sched: Disallow initializing entities with un-initialized schedulers",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-4-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:55Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 00/10] DRM scheduler cleanups and SPSC queue removal",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-1-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:51Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v2 01/10] drm/amdgpu/vcn3: Fail job submission if VCN0 decode is disabled under SR-IOV",
+      "url": "https://lore.kernel.org/amd-gfx/20261228174233.90250-2-tvrtko.ursulin@igalia.com/",
+      "date": "2026-12-28T17:42:59Z",
+      "author": "Tvrtko Ursulin"
+    },
+    {
+      "subject": "[PATCH v13 13/13] drm/solomon: add SSD130x connector luminance support",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-13-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:17:01Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 12/13] drm/bridge: add PS8622 connector luminance support",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-12-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:45Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 11/13] drm/gud: add connector luminance support",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-11-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:53Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 10/13] drm/nouveau: add connector luminance support",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-10-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:43Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 09/13] drm/bridge_connector: add luminance support",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-9-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:43Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 08/13] drm/panel: add connector luminance forwarding",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-8-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:57Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 07/13] drm/bridge: add connector luminance operations",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-7-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:41Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 06/13] drm/i915/display: add luminance property support",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-6-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:44Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 05/13] drm/amd: add luminance property support",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-5-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:52Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 04/13] drm/amdgpu: Check bios_scratch_reg_offset in backlight level helper",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-4-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:35Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 03/13] drm/amd/display: Pass up errors reading actual brightness",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-3-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:28Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 02/13] drm: add backlight class compatibility for connector LUMINANCE",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-2-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:27Z",
+      "author": "Mario Limonciello"
+    },
+    {
+      "subject": "[PATCH v13 01/13] drm: add connector LUMINANCE property",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-1-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:42Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH v13 00/13] Add support for a DRM backlight capability",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-superm1-backlight-property-v13-0-ad85c77ae277@kernel.org/",
+      "date": "2026-12-28T17:16:23Z",
+      "author": "Mario Limonciello (AMD)"
+    },
+    {
+      "subject": "[PATCH] drm/amdgpu: Add PCIe Gen 6 speed recognition",
+      "url": "https://lore.kernel.org/amd-gfx/20261228-fdo-6368-v1-1-0a6e5da79842@kernel.org/",
+      "date": "2026-12-28T15:29:12Z",
+      "author": "Mario Limonciello"
+    },
     {
       "subject": "[PATCH 1/2] drm/amdkfd: Fix hqd_gfx_clean_fault in multi-xcp mode",
       "url": "https://lore.kernel.org/amd-gfx/20261228120032.3208755-1-amber.lin@amd.com/",
@@ -2998,198 +3052,6 @@
       "url": "https://lore.kernel.org/amd-gfx/20261228-fix3-staging-v4-1-ae207a570009@proton.me/",
       "date": "2026-12-28T04:10:03Z",
       "author": "Dominic Jackson Young via B4 Relay"
-    },
-    {
-      "subject": "[PATCH 31/38] drm/amd/ras: set RMA when a bad page falls in the critical region",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-31-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:55:34Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 35/38] drm/amd/ras: handle the PMFW bad page interrupt",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-35-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:55:02Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 38/38] drm/amd/ras: Complete the GFX ACA types on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-38-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:57Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 37/38] drm/amd/ras: Stop restoring aggregated GFX MCA banks on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-37-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:57Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 34/38] drm/amd/ras: follow PMFW RMA status regardless of bad_page_threshold",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-34-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:50Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 33/38] drm/amd/ras: keep the RAS process thread alive after RMA",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-33-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:50Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 36/38] drm/amd/ras: make the RAS process thread event driven",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-36-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:50Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 32/38] drm/amd/ras: report RMA when PMFW flags the device as RMA",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-32-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:48Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 29/38] drm/amd/ras: demote RAS early init failure message to debug",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-29-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:43Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 30/38] drm/amd/ras: keep RAS EEPROM driver managed by default",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-30-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:43Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 28/38] drm/amd/ras: reject error injection on RMA devices",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-28-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:42Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 27/38] drm/amd/ras: enable bad page retirement on MP1 v15.0.8",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-27-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:40Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 25/38] drm/amd/ras: follow PMFW RAS policy for PMFW-managed records",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-25-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:39Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 26/38] drm/amd/ras: track PMFW EEPROM record progress separately",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-26-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:33Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 24/38] drm/amd/ras: add RAS policy query and limit MP1 direct messaging",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-24-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:33Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 23/38] drm/amd/ras: add RAS table messages for SMU v15.0.8",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-23-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:27Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 21/38] drm/amd/ras: lay out ACA v5 CPER registers starting at CTL",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-21-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:27Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 22/38] drm/amd/ras: lay out ACA v5 CPU CPER registers starting at CTL",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-22-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:27Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 20/38] drm/amd/ras: skip empty MCA banks in BERT processor sections",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-20-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:18Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 18/38] drm/amd/ras: use the AMD CPU CPER revision for BERT processor records",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-18-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:17Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 17/38] drm/amd/ras: restore aggregated GFX MCA banks on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-17-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:17Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 19/38] drm/amd/ras: use the SMBIOS UUID as platform id for raw BERT records",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-19-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:16Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 13/38] drm/amd/ras: take CPER FRU text from MCA SYND1/SYND2 on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-13-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:16Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 16/38] drm/amd/ras: report the PLDM bundle version in ACA v5 CPER",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-16-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:12Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 15/38] drm/amd/ras: fill CPER FRU Id with the device CUID on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-15-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:12Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 14/38] drm/amd/ras: take BERT FRU text from the MCA bank on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-14-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:09Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 10/38] drm/amd/ras: report BERT SMN error sections as boot CPER",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-10-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:06Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 12/38] drm/amd/ras: realign DESTAT/DEADDR/MISC1 in ACA v5 BERT GPU banks",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-12-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:54:04Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 09/38] drm/amd/ras: report fatal BERT GPU banks as fatal CPER sections",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-9-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:53:59Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 11/38] drm/amd/ras: report BERT GPU banks as crash contexts on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-11-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:53:59Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 08/38] drm/amd/ras: classify ACA v5 banks by MCA_STATUS for CPER",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-8-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:53:52Z",
-      "author": "YiPeng Chai"
-    },
-    {
-      "subject": "[PATCH 07/38] drm/amd/ras: use soc v1_0 CPER section layout on ACA v5",
-      "url": "https://lore.kernel.org/amd-gfx/20261228025136.2488454-7-YiPeng.Chai@amd.com/",
-      "date": "2026-12-28T02:53:52Z",
-      "author": "YiPeng Chai"
     }
   ]
 }
